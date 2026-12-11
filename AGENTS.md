@@ -11,7 +11,7 @@ Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + Type
 ## Every commit
 1. **Bump the version**: `npm run bump` (patch, for fixes) or `npm run bump -- minor` (features). It updates `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `Cargo.lock`; Settings reads it via `__APP_VERSION__`.
 2. `npx tsc`, `npm run build`, and `cargo check` when Rust changed.
-3. Commit and push to `github.com/emireln/buckstree` (main).
+3. Commit and push to `github.com/emireln/onegrana` (main).
 
 ## Languages (en + pt-BR)
 - **Every** user-facing string goes in `src/i18n/en.ts` **and** `src/i18n/pt-BR.ts` (same keys; pt-BR is typed against en).
@@ -34,7 +34,7 @@ Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + Type
 ## Brand
 - The name is **onegrana**, always lowercase. The logo is a bold ring, the O of "one": `LogoMark` in `components/brand/Logo.tsx` draws it in `currentColor`.
 - Brand assets are black and white only, never the lime accent. App icons come from `src-tauri/icons/app-icon.png` via `npx tauri icon src-tauri/icons/app-icon.png -o src-tauri/icons` (delete the generated `android/` and `ios/` folders); tray and favicons are separate white/black rings.
-- Kept from the old Buckstree name on purpose, so existing data survives: the bundle identifier and keychain service `app.buckstree.desktop`, the `bt.*` storage keys and `--bt-*` tokens, and the GitHub repo name.
+- Kept from the old Buckstree name on purpose, so existing data survives: the bundle identifier and keychain service `app.buckstree.desktop`, the `bt.*` storage keys and `--bt-*` tokens.
 
 ## Tri (mascot and assistant)
 - Tri is the lime three.js mascot in `src/components/mascot/lime.ts` (shared geometry, `dispose()` frees each WebGL context). `<Mascot>` is the live one for hero spots; `<TriAvatar>` is a cached still portrait for small sizes, so lists never open a WebGL context per row.
