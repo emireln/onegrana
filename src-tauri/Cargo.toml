@@ -1,6 +1,6 @@
 [package]
 name = "buckstree"
-version = "0.2.0"
+version = "0.3.0"
 description = "Buckstree — local-first personal finance with bring-your-own-key AI"
 authors = ["Buckstree"]
 edition = "2021"

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { IconClose } from '@/components/icons'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
@@ -69,7 +69,8 @@ function SetupBody({ userId, name }: { userId: string; name: string }) {
   const locale = useSettings((s) => s.locale)
   const currency = useSettings((s) => s.currency)
   const setSettings = useSettings((s) => s.set)
-  const accounts = useLedger((s) => s.snapshot?.accounts.filter((a) => !a.archived) ?? [])
+  const snapshot = useLedger((s) => s.snapshot)
+  const accounts = useMemo(() => snapshot?.accounts.filter((a) => !a.archived) ?? [], [snapshot])
   const budgets = useBudgetDraft()
   const [busy, setBusy] = useState(false)
 
@@ -297,14 +298,14 @@ function Tour({ open, userId }: { open: boolean; userId: string }) {
           <div className="absolute inset-0" />
           {hole ? (
             <motion.div
-              className="pointer-events-none absolute rounded-[16px] ring-2 ring-accent"
-              style={{ boxShadow: '0 0 0 9999px rgba(8, 10, 6, 0.58)' }}
+              className="pointer-events-none absolute rounded-[16px]"
+              style={{ boxShadow: '0 0 0 2px var(--bt-accent), 0 0 24px 2px color-mix(in oklab, var(--bt-accent) 35%, transparent), 0 0 0 9999px rgba(4, 5, 3, 0.7)' }}
               initial={false}
               animate={hole}
               transition={SPRING}
             />
           ) : (
-            <div className="absolute inset-0 bg-[rgba(8,10,6,0.58)]" />
+            <div className="absolute inset-0 bg-[rgba(4,5,3,0.7)]" />
           )}
           <motion.div
             ref={card}

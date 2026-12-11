@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
@@ -76,6 +77,9 @@ export function ReportsPage() {
         />
       }
     >
+      {!report.totalIn && !report.totalOut ? (
+        <EmptyState className="py-24" title={t('empty.reports')} />
+      ) : (
       <div className="grid grid-cols-12 gap-4">
         <Card className="col-span-12">
           <div className="mb-6 flex flex-wrap gap-10">
@@ -111,6 +115,7 @@ export function ReportsPage() {
           </ul>
         </Card>
       </div>
+      )}
     </Page>
   )
 }

@@ -121,7 +121,7 @@ export function SettingsPage() {
             <div className="mt-4 flex items-center gap-3 rounded-[16px] border border-line-muted bg-canvas/60 p-4">
               <LogoMark size={36} className="text-fg" />
               <div className="text-xs text-fg-muted">
-                <div className="flex items-baseline gap-2 text-fg"><Wordmark className="text-[15px]" /><span className="font-mono text-[11px] text-fg-muted">v0.2.0</span></div>
+                <div className="flex items-baseline gap-2 text-fg"><Wordmark className="text-[15px]" /><span className="font-mono text-[11px] text-fg-muted">v{__APP_VERSION__}</span></div>
               </div>
             </div>
           </Card>

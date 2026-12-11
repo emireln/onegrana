@@ -25,7 +25,8 @@ export function AccountEditor({ account, onDone, onCancel, repeat }: AccountEdit
   const t = useT()
   const locale = useSettings((s) => s.locale)
   const currency = useSettings((s) => s.currency)
-  const accounts = useLedger((s) => s.snapshot?.accounts ?? [])
+  const snapshot = useLedger((s) => s.snapshot)
+  const accounts = snapshot?.accounts ?? []
   const upsertAccount = useLedger((s) => s.upsertAccount)
   const removeAccount = useLedger((s) => s.removeAccount)
 

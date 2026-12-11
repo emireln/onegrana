@@ -9,7 +9,7 @@ Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + Type
 - `cd src-tauri && cargo check` · `cargo test --lib`
 
 ## Every commit
-1. **Bump the version** in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and the version label in `src/pages/Settings.tsx`. Patch for fixes, minor for features.
+1. **Bump the version**: `npm run bump` (patch, for fixes) or `npm run bump -- minor` (features). It updates `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `Cargo.lock`; Settings reads it via `__APP_VERSION__`.
 2. `npx tsc`, `npm run build`, and `cargo check` when Rust changed.
 3. Commit and push to `github.com/emireln/buckstree` (main).
 

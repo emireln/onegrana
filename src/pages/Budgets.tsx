@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { useUi } from '@/store/ui'
 import { useT } from '@/i18n'
@@ -27,6 +28,13 @@ export function BudgetsPage() {
 
   return (
     <Page eyebrow={capitalize(formatDate(today, { month: 'long', year: 'numeric' }))} title={t('nav.budgets')} actions={<Button variant="outline" size="sm" onClick={() => useUi.getState().setBudgetDialog(true)}>{t('budgets.edit')}</Button>}>
+      {!budgets.length ? (
+        <EmptyState
+          className="py-24"
+          title={t('empty.budgets')}
+          action={<Button onClick={() => useUi.getState().setBudgetDialog(true)}>{t('budgets.set')}</Button>}
+        />
+      ) : (
       <div className="grid grid-cols-12 gap-4">
         <Card className="col-span-12">
           <div className="flex flex-wrap items-end justify-between gap-6">
@@ -99,6 +107,7 @@ export function BudgetsPage() {
           </ul>
         </Card>
       </div>
+      )}
     </Page>
   )
 }

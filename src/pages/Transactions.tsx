@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useDeferredValue, useMemo, useState } from 'react'
@@ -76,6 +77,18 @@ export function TransactionsPage() {
         </Button>
       }
     >
+      {!views.length ? (
+        <EmptyState
+          className="py-24"
+          title={t('empty.transactions')}
+          action={
+            <Button onClick={() => setNewTxn(true)}>
+              <IconPlus size={15} /> {t('palette.newTxn')}
+            </Button>
+          }
+        />
+      ) : (
+      <>
       <div className="sticky top-[92px] z-[5] -mx-2 mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-canvas/80 px-2 py-2 backdrop-blur-xl">
         <label className="flex h-9 min-w-64 flex-1 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm transition-colors focus-within:border-line-strong">
           <IconSearch size={15} className="text-fg-muted" />
@@ -154,6 +167,8 @@ export function TransactionsPage() {
         )}
         {!filtered.length && <p className="py-16 text-center text-sm text-fg-muted">{t('txn.empty')}</p>}
       </div>
+      </>
+      )}
     </Page>
   )
 }

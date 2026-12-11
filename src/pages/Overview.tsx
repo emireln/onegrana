@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
@@ -87,6 +88,17 @@ export function OverviewPage() {
         </>
       }
     >
+      {!idx.snap.accounts.length && !idx.snap.transactions.length ? (
+        <EmptyState
+          className="py-24"
+          title={t('empty.firstAccount')}
+          action={
+            <Button onClick={() => useUi.getState().setAccountDialog('new')}>
+              <IconPlus size={15} /> {t('account.add')}
+            </Button>
+          }
+        />
+      ) : (
       <div className="grid grid-cols-12 gap-4">
         {/* Net worth hero */}
         <Card index={0} className="col-span-12 xl:col-span-8">
@@ -199,13 +211,20 @@ export function OverviewPage() {
         {/* Spending donut */}
         <Card index={3} className="col-span-12 xl:col-span-5">
           <CardHeader label={t('overview.whereItWent')} title={t('overview.spendingThisMonth')} action={<Link to="/reports" className="text-xs text-fg-muted hover:text-fg">{t('overview.reportsLink')}</Link>} />
-          <Donut centerLabel={t('chart.spent')} data={data.groups.map((g) => ({ id: g.group.id, label: g.group.name, value: g.amount, color: catColor(g.group) }))} />
+          {data.groups.length ? <Donut centerLabel={t('chart.spent')} data={data.groups.map((g) => ({ id: g.group.id, label: g.group.name, value: g.amount, color: catColor(g.group) }))} /> : <p className="py-16 text-center text-sm text-fg-muted">{t('empty.transactions')}</p>}
         </Card>
 
         {/* Budgets */}
         <Card index={4} className="col-span-12 md:col-span-6 xl:col-span-4">
           <CardHeader label={t('nav.budgets')} title={t('overview.monthGone', { pct: formatPercent(data.budgets[0]?.pace ?? 0) })} action={<Link to="/budgets" className="text-xs text-fg-muted hover:text-fg">{t('common.allArrow')}</Link>} />
           <div className="space-y-4">
+            {!data.budgets.length && (
+              <div className="flex justify-center py-8">
+                <Button variant="outline" size="sm" onClick={() => useUi.getState().setBudgetDialog(true)}>
+                  {t('budgets.set')}
+                </Button>
+              </div>
+            )}
             {data.budgets.slice(0, 5).map((b, i) => (
               <div key={b.category.id}>
                 <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
@@ -231,12 +250,14 @@ export function OverviewPage() {
         <Card index={6} className="col-span-12 xl:col-span-4">
           <CardHeader label={t('overview.latest')} title={t('overview.recent')} action={<Link to="/transactions" className="text-xs text-fg-muted hover:text-fg">{t('common.allArrow')}</Link>} />
           <div className="-mx-2 -mb-2">
+            {!data.recent.length && <p className="py-10 text-center text-sm text-fg-muted">{t('empty.transactions')}</p>}
             {data.recent.map((v, i) => (
               <TxnRow key={v.t.id} v={v} index={i} compact />
             ))}
           </div>
         </Card>
       </div>
+      )}
     </Page>
   )
 }

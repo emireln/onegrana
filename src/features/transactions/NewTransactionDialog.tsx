@@ -1,3 +1,5 @@
+import { IconPlus } from '@/components/icons'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -28,7 +30,7 @@ export function NewTransactionDialog() {
   const [amount, setAmount] = useState('')
   const [payee, setPayee] = useState('')
   const [date, setDate] = useState(isoDay(new Date()))
-  const [account, setAccount] = useState('acc-card')
+  const [account, setAccount] = useState('')
   const [target, setTarget] = useState('')
   const [memo, setMemo] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -53,7 +55,7 @@ export function NewTransactionDialog() {
   }, [snapshot, kind])
 
   const accountOptions = useMemo(
-    () => accounts.map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined, group: a.kind === 'asset' ? t('common.assets') : t('common.liabilities') })),
+    () => accounts.filter((a) => !a.archived).map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined, group: a.kind === 'asset' ? t('common.assets') : t('common.liabilities') })),
     [accounts, t],
   )
   const categoryOptions = useMemo(() => {
@@ -66,8 +68,10 @@ export function NewTransactionDialog() {
   }, [leafCategories, snapshot])
 
   useEffect(() => {
-    const preferred = kind === 'expense' ? 'acc-card' : 'acc-checking'
-    if (accounts.some((a) => a.id === preferred)) setAccount(preferred)
+    // Spending defaults to a card, income to a checking account; otherwise the first open account.
+    const open = accounts.filter((a) => !a.archived)
+    const preferred = open.find((a) => a.subtype === (kind === 'expense' ? 'credit' : 'checking')) ?? open[0]
+    if (preferred) setAccount(preferred.id)
     if (kind !== 'transfer') setTarget(leafCategories[0]?.id ?? '')
   }, [kind, leafCategories, accounts])
 
@@ -111,6 +115,21 @@ export function NewTransactionDialog() {
 
   return (
     <Dialog open={open} onClose={() => setOpen(false)} className="max-w-md p-7">
+      {!accounts.some((a) => !a.archived) ? (
+        <EmptyState
+          title={t('newTxn.needAccount')}
+          action={
+            <Button
+              onClick={() => {
+                setOpen(false)
+                useUi.getState().setAccountDialog('new')
+              }}
+            >
+              <IconPlus size={15} /> {t('account.add')}
+            </Button>
+          }
+        />
+      ) : (
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -176,6 +195,7 @@ export function NewTransactionDialog() {
           </Button>
         </div>
       </form>
+      )}
     </Dialog>
   )
 }
