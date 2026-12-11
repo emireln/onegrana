@@ -26,7 +26,7 @@ export function AuthPage() {
   const go = (next: Step) => setStep(next)
 
   return (
-    <div className="flex h-full bg-black text-fg">
+    <div className="flex h-full bg-root text-fg">
       <section className="relative flex min-w-0 flex-1 flex-col items-center justify-center overflow-y-auto px-8 py-10">
         <div className="w-full max-w-[400px]">
           <AnimatePresence mode="wait" initial={false}>
@@ -361,11 +361,11 @@ function PillButton({ children, busy, disabled }: { children: ReactNode; busy?: 
       disabled={disabled || busy}
       whileTap={{ scale: 0.98 }}
       className={cn(
-        'mt-6 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-full bg-white text-[15px] font-medium text-black transition-[opacity,background-color] duration-200 hover:bg-white/90',
-        (disabled || busy) && 'cursor-not-allowed opacity-40 hover:bg-white',
+        'mt-6 flex h-[52px] w-full cursor-pointer items-center justify-center rounded-full bg-fg text-[15px] font-medium text-root transition-[opacity,background-color] duration-200 hover:bg-fg/90',
+        (disabled || busy) && 'cursor-not-allowed opacity-40 hover:bg-fg',
       )}
     >
-      {busy ? <span className="size-4 animate-spin rounded-full border-2 border-black/20 border-t-black" /> : children}
+      {busy ? <span className="size-4 animate-spin rounded-full border-2 border-root/20 border-t-root" /> : children}
     </motion.button>
   )
 }
@@ -395,7 +395,7 @@ function messageOf(err: unknown) {
 function Showcase() {
   return (
     <aside className="relative hidden flex-1 p-2 lg:block">
-      <div className="relative h-full overflow-hidden rounded-[28px]">
+      <div className="relative h-full overflow-hidden rounded-[28px]" style={{ '--bt-accent-text': '#a1fc0c' } as React.CSSProperties}>
         <RibbonGlow className="absolute inset-0" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-black/50 to-transparent p-10 pt-20">
           <Wordmark className="text-[26px] text-white" />
