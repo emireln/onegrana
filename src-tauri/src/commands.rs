@@ -119,6 +119,12 @@ pub fn ledger_upsert_transaction(state: State<'_, AppState>, transaction: Transa
 }
 
 #[tauri::command]
+pub fn ledger_upsert_transactions(state: State<'_, AppState>, transactions: Vec<Transaction>) -> AppResult<usize> {
+    with_ledger(&state, |c| ledger::upsert_transactions(c, &transactions))?;
+    Ok(transactions.len())
+}
+
+#[tauri::command]
 pub fn ledger_delete_transaction(state: State<'_, AppState>, id: String) -> AppResult<()> {
     with_ledger(&state, |c| ledger::delete_transaction(c, &id))
 }

@@ -31,6 +31,14 @@ Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + Type
 - Money is integer cents; double-entry postings that sum to zero.
 - Onboarding state per profile: localStorage `bt.onboarding:<userId>` = `setup` | `done` | `dismissed`.
 
+## Tri (mascot and assistant)
+- Tri is the lime three.js mascot in `src/components/mascot/lime.ts` (shared geometry, `dispose()` frees each WebGL context). `<Mascot>` is the live one for hero spots; `<TriAvatar>` is a cached still portrait for small sizes, so lists never open a WebGL context per row.
+- The bottom-right widget (`features/assistant/MascotWidget.tsx`) opens a mini chat on the active Assistant thread and attaches the visible screen text to the question. Settings → "Tri on every screen" turns it off; pages get extra bottom room while it's on.
+
+## Merchants and statement import
+- Brand logos live in `src/assets/merchants/*.webp` with `src/lib/merchant-catalog.json` (slug, name, aliases, category). `findMerchant(payee)` matches whole words; short or everyday-word names only match at the start of the payee. New logo: add the webp and a catalog row.
+- `src/lib/statement.ts` imports any bank CSV: the configured AI provider reads it into rows (JSON, chunked); without AI the built-in reader handles date/amount or debit/credit layouts. Imported ids are a hash of account + line, so re-imports are flagged as duplicates. Never commit real statements.
+
 ## Security
 - Offline auth: Argon2id in `users.db` (desktop), PBKDF2 in the browser preview. Recovery code shown once.
 - AI keys live in the OS keychain per profile; the webview can set/delete but never read them.

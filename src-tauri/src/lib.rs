@@ -98,6 +98,7 @@ pub fn run() {
             commands::ledger_snapshot,
             commands::ledger_import,
             commands::ledger_upsert_transaction,
+            commands::ledger_upsert_transactions,
             commands::ledger_delete_transaction,
             commands::ledger_upsert_account,
             commands::ledger_delete_account,

@@ -7,10 +7,18 @@ import { Popover } from '@/components/ui/Controls'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
 import { PROVIDERS, providerById } from '@/lib/providers'
 import { useSettings } from '@/store/settings'
-import { useChat } from '@/store/chat'
+import { useChat, type ScreenContext } from '@/store/chat'
 import { cn } from '@/lib/cn'
 
-export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keyStatus: Record<string, boolean> }) {
+interface ComposerProps {
+  autoFocus?: boolean
+  keyStatus: Record<string, boolean>
+  /** Called at send time; attaches what's on screen to the question */
+  context?: () => ScreenContext | undefined
+  compact?: boolean
+}
+
+export function Composer({ autoFocus, keyStatus, context, compact }: ComposerProps) {
   const t = useT()
   const draft = useChat((s) => s.draft)
   const setDraft = useChat((s) => s.setDraft)
@@ -34,7 +42,11 @@ export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keySta
   const canSend = draft.trim().length > 0 && !inflight
 
   return (
-    <motion.div layout className="glass rounded-[28px] p-2 shadow-[var(--shadow-pop)] transition-colors focus-within:border-line-strong" style={{ backdropFilter: 'blur(40px) saturate(1.4)' }}>
+    <motion.div
+      layout
+      className={cn('glass p-2 shadow-[var(--shadow-pop)] transition-colors focus-within:border-line-strong', compact ? 'rounded-[22px]' : 'rounded-[28px]')}
+      style={{ backdropFilter: 'blur(40px) saturate(1.4)' }}
+    >
       <textarea
         ref={ref}
         rows={1}
@@ -43,11 +55,11 @@ export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keySta
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault()
-            if (canSend) void send(draft)
+            if (canSend) void send(draft, { screen: context?.() })
           }
         }}
         placeholder={t('composer.placeholder')}
-        className="block max-h-[220px] w-full resize-none bg-transparent px-4 pt-3 pb-2 text-[15px] leading-relaxed text-fg outline-none placeholder:text-fg-disabled"
+        className={cn('block max-h-[220px] w-full resize-none bg-transparent px-4 pt-3 pb-2 leading-relaxed text-fg outline-none placeholder:text-fg-disabled', compact ? 'text-[14px]' : 'text-[15px]')}
       />
       <div className="flex items-center justify-between gap-2 px-1 pb-0.5">
         <ModelPicker keyStatus={keyStatus} />
@@ -70,7 +82,7 @@ export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keySta
             animate={{ scale: 1, opacity: 1 }}
             whileTap={{ scale: 0.92 }}
             disabled={!canSend}
-            onClick={() => void send(draft)}
+            onClick={() => void send(draft, { screen: context?.() })}
             aria-label={t('composer.send')}
             className={cn('grid size-9 cursor-pointer place-items-center rounded-full transition-colors', canSend ? 'bg-primary text-primary-fg' : 'bg-surface-pressed text-fg-disabled')}
           >

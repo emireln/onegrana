@@ -92,6 +92,9 @@ export function SettingsPage() {
             <Row title={t('settings.reduceMotion')}>
               <Switch checked={s.reducedMotion} onChange={(reducedMotion) => s.set({ reducedMotion })} label={t('settings.reduceMotion')} />
             </Row>
+            <Row title={t('settings.widget')}>
+              <Switch checked={s.mascotWidget} onChange={(mascotWidget) => s.set({ mascotWidget })} label={t('settings.widget')} />
+            </Row>
             <Row title={t('common.hideAmounts')}>
               <Switch checked={s.privacy} onChange={(privacy) => s.set({ privacy })} label={t('common.hideAmounts')} />
             </Row>

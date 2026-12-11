@@ -199,6 +199,16 @@ pub fn upsert_transaction(conn: &mut Connection, t: &Transaction) -> AppResult<(
     Ok(())
 }
 
+/// Many transactions in one database transaction (statement imports).
+pub fn upsert_transactions(conn: &mut Connection, list: &[Transaction]) -> AppResult<()> {
+    let tx = conn.transaction()?;
+    for t in list {
+        insert_transaction(&tx, t)?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 pub fn upsert_account(conn: &Connection, a: &Account) -> AppResult<()> {
     conn.execute(
         "INSERT INTO accounts (id,name,kind,subtype,currency,institution,color,opening_balance,archived,sort) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)

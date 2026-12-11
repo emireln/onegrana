@@ -39,7 +39,7 @@ export function Dialog({ open, onClose, children, className, bare, align = 'cent
           <motion.div
             role="dialog"
             aria-modal="true"
-            className={cn('relative w-full max-w-lg rounded-dialog border border-line bg-canvas shadow-[var(--shadow-pop)]', className)}
+            className={cn('relative w-full rounded-dialog border border-line bg-canvas shadow-[var(--shadow-pop)]', !/(^|\s)max-w-/.test(className ?? '') && 'max-w-lg', className)}
             initial={{ opacity: 0, scale: 0.96, y: 8, filter: 'blur(4px)' }}
             animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
             exit={{ opacity: 0, scale: 0.97, y: 4, filter: 'blur(2px)', transition: { duration: 0.15 } }}

@@ -26,5 +26,7 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
     chunkSizeWarningLimit: 1200,
+    // Merchant logos stay separate files, loaded per row, instead of base64 in the main bundle
+    assetsInlineLimit: (file: string) => (file.replace(/\\/g, '/').includes('/assets/merchants/') ? false : undefined),
   },
 })

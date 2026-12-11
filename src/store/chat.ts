@@ -17,6 +17,14 @@ export interface Step {
   detailVars?: Record<string, number | string>
 }
 
+/** What the user was looking at when they asked from the mascot widget. */
+export interface ScreenContext {
+  /** Screen name in the app's language, e.g. "Transactions" */
+  name: string
+  /** Visible text of the page, trimmed */
+  text: string
+}
+
 export interface Message {
   id: string
   role: 'user' | 'assistant'
@@ -28,6 +36,7 @@ export interface Message {
   steps?: Step[]
   error?: string
   durationMs?: number
+  screen?: ScreenContext
 }
 
 export interface Thread {
@@ -47,7 +56,7 @@ interface ChatState {
   setDraft: (text: string) => void
   open: (id: string | null) => void
   remove: (id: string) => void
-  send: (text: string) => Promise<void>
+  send: (text: string, opts?: { screen?: ScreenContext }) => Promise<void>
   stop: () => void
   retry: () => Promise<void>
 }
@@ -92,6 +101,10 @@ export const useChat = create<ChatState>()(
 
         const idx = buildIndex(localizeSnapshot(snapshot, settings.locale))
         const ctx = buildContext(idx)
+        const screen = [...thread.messages].reverse().find((m) => m.role === 'user')?.screen
+        const system = screen
+          ? `${ctx.system}\n\n## What the user is looking at\nThey asked this from the "${screen.name}" screen of the app. Its visible text (may be partial):\n\n"""\n${screen.text}\n"""\n\nWhen they say "this", "here" or "this screen", they mean what is above.`
+          : ctx.system
         await wait(260)
         addStep({ label: 'chat.step.read', vars: { count: ctx.transactionCount }, detail: 'chat.step.readDetail', detailVars: { count: ctx.accountCount } })
         await wait(260)
@@ -121,7 +134,7 @@ export const useChat = create<ChatState>()(
               wire: provider.wire,
               baseUrl: settings.baseUrls[provider.id] || provider.baseUrl,
               model,
-              system: ctx.system,
+              system,
               messages: history,
               maxTokens: 4096,
               requiresKey: provider.requiresKey,
@@ -147,11 +160,11 @@ export const useChat = create<ChatState>()(
         setDraft: (draft) => set({ draft }),
         open: (activeId) => set({ activeId }),
         remove: (id) => set((s) => ({ threads: s.threads.filter((t) => t.id !== id), activeId: s.activeId === id ? null : s.activeId })),
-        send: async (text) => {
+        send: async (text, opts) => {
           const content = text.trim()
           if (!content || get().inflight) return
           let threadId = get().activeId
-          const message: Message = { id: crypto.randomUUID(), role: 'user', content, createdAt: Date.now() }
+          const message: Message = { id: crypto.randomUUID(), role: 'user', content, createdAt: Date.now(), ...(opts?.screen ? { screen: opts.screen } : {}) }
           if (!threadId || !get().threads.some((t) => t.id === threadId)) {
             threadId = crypto.randomUUID()
             const title = content.length > 48 ? `${content.slice(0, 46).trimEnd()}…` : content

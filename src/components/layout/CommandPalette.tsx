@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Dialog } from '@/components/ui/Dialog'
 import { Kbd } from '@/components/ui/Controls'
-import { IconEye, IconMoon, IconPlus, IconSearch, IconSun } from '@/components/icons'
+import { IconEye, IconMoon, IconPlus, IconSearch, IconSun, IconArrowUp } from '@/components/icons'
 import { TriAvatar, MASCOT_NAME } from '@/components/mascot'
 import { useSettings } from '@/store/settings'
 import { useChat } from '@/store/chat'
@@ -58,6 +58,10 @@ export function CommandPalette() {
               <IconPlus size={17} className="text-fg-muted" />
               <span className="flex-1">{t('palette.newTxn')}</span>
               <Kbd>N</Kbd>
+            </Command.Item>
+            <Command.Item value={`import statement csv bank extrato importar ${t('import.action')}`} className={itemCls} onSelect={() => run(() => useUi.getState().setImportDialog(true))}>
+              <IconArrowUp size={17} className="text-fg-muted" />
+              <span className="flex-1">{t('import.action')}</span>
             </Command.Item>
             <Command.Item value={`toggle theme light dark appearance tema ${t('palette.themeDark')} ${t('palette.themeLight')}`} className={itemCls} onSelect={() => run(() => set({ theme: theme === 'light' ? 'dark' : 'light' }))}>
               {theme === 'light' ? <IconMoon size={17} className="text-fg-muted" /> : <IconSun size={17} className="text-fg-muted" />}

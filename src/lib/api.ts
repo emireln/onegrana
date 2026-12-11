@@ -56,6 +56,13 @@ export const ledgerApi = {
     snap.transactions = [transaction, ...snap.transactions.filter((t) => t.id !== transaction.id)].sort((a, b) => b.date.localeCompare(a.date))
     demoSave(snap)
   },
+  async upsertMany(transactions: Transaction[]): Promise<void> {
+    if (isTauri) return void (await invoke('ledger_upsert_transactions', { transactions }))
+    const snap = demoLoad()
+    const ids = new Set(transactions.map((t) => t.id))
+    snap.transactions = [...transactions, ...snap.transactions.filter((t) => !ids.has(t.id))].sort((a, b) => b.date.localeCompare(a.date))
+    demoSave(snap)
+  },
   async remove(id: string): Promise<void> {
     if (isTauri) return void (await invoke('ledger_delete_transaction', { id }))
     const snap = demoLoad()

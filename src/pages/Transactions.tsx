@@ -6,7 +6,7 @@ import { Page } from '@/components/layout/Page'
 import { Button } from '@/components/ui/Button'
 import { Segmented } from '@/components/ui/Controls'
 import { Select } from '@/components/ui/Select'
-import { IconClose, IconPlus, IconSearch, IconTrash } from '@/components/icons'
+import { IconArrowUp, IconClose, IconPlus, IconSearch, IconTrash } from '@/components/icons'
 import { TxnRow } from '@/features/transactions/TxnRow'
 import { useLedger, useLedgerIndex } from '@/store/ledger'
 import { useUi } from '@/store/ui'
@@ -72,9 +72,14 @@ export function TransactionsPage() {
       eyebrow={t('txn.count', { shown: filtered.length, count: views.length })}
       title={t('nav.transactions')}
       actions={
-        <Button size="sm" onClick={() => setNewTxn(true)}>
-          <IconPlus size={15} /> {t('txn.new')}
-        </Button>
+        <>
+          <Button variant="outline" size="sm" onClick={() => useUi.getState().setImportDialog(true)}>
+            <IconArrowUp size={15} /> {t('import.action')}
+          </Button>
+          <Button size="sm" onClick={() => setNewTxn(true)}>
+            <IconPlus size={15} /> {t('txn.new')}
+          </Button>
+        </>
       }
     >
       {!views.length ? (
@@ -82,9 +87,14 @@ export function TransactionsPage() {
           className="py-24"
           title={t('empty.transactions')}
           action={
-            <Button onClick={() => setNewTxn(true)}>
-              <IconPlus size={15} /> {t('palette.newTxn')}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => useUi.getState().setImportDialog(true)}>
+                <IconArrowUp size={15} /> {t('import.action')}
+              </Button>
+              <Button onClick={() => setNewTxn(true)}>
+                <IconPlus size={15} /> {t('palette.newTxn')}
+              </Button>
+            </div>
           }
         />
       ) : (

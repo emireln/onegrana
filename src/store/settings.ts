@@ -16,6 +16,8 @@ interface SettingsState {
   privacy: boolean
   currency: string
   railExpanded: boolean
+  /** Tri floating at the bottom right */
+  mascotWidget: boolean
   provider: string
   /** Chosen model per provider */
   models: Record<string, string>
@@ -35,6 +37,7 @@ export const useSettings = create<SettingsState>()(
       privacy: false,
       currency: 'USD',
       railExpanded: false,
+      mascotWidget: true,
       provider: 'anthropic',
       models: Object.fromEntries(PROVIDERS.map((p) => [p.id, p.models[0]])),
       baseUrls: {},

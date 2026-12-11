@@ -1,3 +1,4 @@
+import { useSettings } from '@/store/settings'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { cn, EASE } from '@/lib/cn'
@@ -13,6 +14,7 @@ interface PageProps {
 }
 
 export function Page({ title, eyebrow, actions, children, className, bleed }: PageProps) {
+  const widget = useSettings((st) => st.mascotWidget)
   return (
     <div className={cn('flex h-full flex-col', !bleed && 'overflow-y-auto')}>
       <header className="sticky top-0 z-10 flex shrink-0 items-end justify-between gap-4 bg-gradient-to-b from-canvas via-canvas/95 to-canvas/0 px-8 pt-7 pb-5">
@@ -26,7 +28,8 @@ export function Page({ title, eyebrow, actions, children, className, bleed }: Pa
           </motion.div>
         )}
       </header>
-      <div className={cn(bleed ? 'min-h-0 flex-1' : 'px-8 pb-10', className)}>{children}</div>
+      {/* Room at the end so Tri, floating at the bottom right, never covers the last row */}
+      <div className={cn(bleed ? 'min-h-0 flex-1' : cn('px-8', widget ? 'pb-32' : 'pb-10'), className)}>{children}</div>
     </div>
   )
 }

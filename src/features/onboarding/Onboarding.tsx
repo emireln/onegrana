@@ -229,6 +229,7 @@ const TOUR: { target: string; title: TKey; body: TKey }[] = [
   { target: 'nav-reports', title: 'tour.reportsTitle', body: 'tour.reportsBody' },
   { target: 'privacy', title: 'tour.privacyTitle', body: 'tour.privacyBody' },
   { target: 'nav-settings', title: 'tour.settingsTitle', body: 'tour.settingsBody' },
+  { target: 'widget', title: 'tour.widgetTitle', body: 'tour.widgetBody' },
 ]
 
 const CARD_W = 330

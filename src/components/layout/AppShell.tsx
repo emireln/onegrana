@@ -1,3 +1,5 @@
+import { ImportDialog } from '@/features/import/ImportDialog'
+import { MascotWidget } from '@/features/assistant/MascotWidget'
 import { AccountDialog } from '@/features/accounts/AccountDialog'
 import { BudgetDialog } from '@/features/budgets/BudgetEditor'
 import { Onboarding } from '@/features/onboarding/Onboarding'
@@ -89,6 +91,8 @@ export function AppShell() {
       <RecoveryCodeDialog />
       <AccountDialog />
       <BudgetDialog />
+      <ImportDialog />
+      <MascotWidget />
       <Onboarding />
     </div>
   )

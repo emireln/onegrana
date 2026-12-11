@@ -6,12 +6,24 @@ import { CategoryMark } from '@/components/ui/Controls'
 import { catColor, type TxnView } from '@/lib/aggregates'
 import { formatMoney } from '@/lib/format'
 import { cn, EASE } from '@/lib/cn'
+import { findMerchant, type Merchant } from '@/lib/merchants'
 
 export function TxnGlyph({ v, size = 34 }: { v: TxnView; size?: number }) {
+  const merchant = v.kind === 'transfer' ? null : findMerchant(v.t.payee) ?? findMerchant(v.t.rawPayee)
+  if (merchant) return <MerchantLogo merchant={merchant} size={size} />
   const color = v.kind === 'transfer' ? 'var(--bt-fg-muted)' : v.kind === 'adjustment' ? 'var(--cat-adjustment)' : catColor(v.group)
   return (
     <span className="grid shrink-0 place-items-center rounded-[11px] border border-line-muted" style={{ width: size, height: size, background: `color-mix(in oklab, ${color} 13%, var(--bt-surface))` }}>
       {v.kind === 'transfer' ? <IconFlow size={15} className="text-fg-muted" /> : v.kind === 'adjustment' ? <IconTrendUp size={15} className="text-fg-muted" /> : <CategoryMark color={color} size={9} />}
+    </span>
+  )
+}
+
+/** Brand logo on a light tile, so dark marks stay visible in the dark theme. */
+export function MerchantLogo({ merchant, size = 34 }: { merchant: Merchant; size?: number }) {
+  return (
+    <span className="grid shrink-0 place-items-center overflow-hidden rounded-[11px] border border-line-muted bg-white" style={{ width: size, height: size }} title={merchant.name}>
+      <img src={merchant.logo} alt={merchant.name} loading="lazy" draggable={false} className="size-[78%] object-contain" />
     </span>
   )
 }

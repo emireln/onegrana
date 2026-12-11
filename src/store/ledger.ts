@@ -12,6 +12,7 @@ interface LedgerState {
   error: string | null
   load: () => Promise<void>
   upsert: (t: Transaction) => Promise<void>
+  upsertMany: (list: Transaction[]) => Promise<void>
   remove: (id: string) => Promise<void>
   upsertAccount: (a: Account) => Promise<void>
   removeAccount: (id: string) => Promise<void>
@@ -37,6 +38,15 @@ export const useLedger = create<LedgerState>((set, get) => ({
     const snap = get().snapshot
     if (!snap) return
     const transactions = [t, ...snap.transactions.filter((x) => x.id !== t.id)].sort((a, b) => b.date.localeCompare(a.date))
+    set({ snapshot: { ...snap, transactions } })
+  },
+  upsertMany: async (list) => {
+    if (!list.length) return
+    await ledgerApi.upsertMany(list)
+    const snap = get().snapshot
+    if (!snap) return
+    const ids = new Set(list.map((t) => t.id))
+    const transactions = [...list, ...snap.transactions.filter((x) => !ids.has(x.id))].sort((a, b) => b.date.localeCompare(a.date))
     set({ snapshot: { ...snap, transactions } })
   },
   remove: async (id) => {
