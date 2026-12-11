@@ -4,7 +4,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Link } from 'react-router'
 import { IconCheck, IconChevronDown, IconCopy, IconInfo, IconRetry } from '@/components/icons'
-import { MASCOT_NAME, SprigAvatar } from '@/components/mascot'
+import { MASCOT_NAME, TriAvatar } from '@/components/mascot'
 import { Tooltip } from '@/components/ui/Controls'
 import { providerById } from '@/lib/providers'
 import type { Message } from '@/store/chat'
@@ -43,7 +43,7 @@ export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boole
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="group">
       <div className="mb-2.5 flex items-center gap-2.5">
-        <SprigAvatar size={30} mood={working ? 'thinking' : 'idle'} />
+        <TriAvatar size={30} mood={working ? 'thinking' : 'idle'} />
         <span className="font-display text-[13px] font-semibold tracking-[-0.01em] text-fg">{MASCOT_NAME}</span>
         {m.status === 'thinking' ? (
           <span className="flex items-center gap-2">

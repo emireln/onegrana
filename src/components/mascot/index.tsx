@@ -3,24 +3,24 @@ import { lazy, Suspense, useId, useMemo } from 'react'
 import type { MascotMood } from './Mascot3D'
 
 export type { MascotMood }
-export const MASCOT_NAME = 'Sprig'
+export const MASCOT_NAME = 'Tri'
 
 const Mascot3D = lazy(() => import('./Mascot3D'))
 
-/** The full 3D Sprig (hero spots). Falls back to the flat avatar while three.js loads. */
+/** The full 3D Tri (hero spots). Falls back to the flat avatar while three.js loads. */
 export function Mascot({ size = 180, mood = 'idle', className }: { size?: number; mood?: MascotMood; className?: string }) {
   return (
-    <Suspense fallback={<div className={className} style={{ width: size, height: size, display: 'grid', placeItems: 'center' }}><SprigAvatar size={size * 0.5} mood={mood} /></div>}>
+    <Suspense fallback={<div className={className} style={{ width: size, height: size, display: 'grid', placeItems: 'center' }}><TriAvatar size={size * 0.5} mood={mood} /></div>}>
       <Mascot3D size={size} mood={mood} className={className} />
     </Suspense>
   )
 }
 
 /**
- * Flat Sprig for small sizes (message avatars, chips). Same silhouette as
+ * Flat Tri for small sizes (message avatars, chips). Same silhouette as
  * the 3D one: round lime seed, two-leaf sprout, blinking eyes.
  */
-export function SprigAvatar({ size = 28, mood = 'idle', className }: { size?: number; mood?: MascotMood; className?: string }) {
+export function TriAvatar({ size = 28, mood = 'idle', className }: { size?: number; mood?: MascotMood; className?: string }) {
   // Each instance blinks on its own rhythm so a column of avatars never syncs up
   const rhythm = useMemo(() => ({ every: 2.8 + Math.random() * 2.6, offset: Math.random() * 2 }), [])
   const gid = useId().replace(/:/g, '')

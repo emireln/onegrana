@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { LogoMark, Wordmark } from '@/components/brand/Logo'
 import { IconCheck, IconClose, IconEye, IconEyeOff, IconShield } from '@/components/icons'
-import { Mascot } from '@/components/mascot'
+import { RibbonGlow } from '@/components/brand/RibbonGlow'
 import { Field } from '@/components/ui/Field'
 import { Switch } from '@/components/ui/Controls'
 import { authApi, normalizeUsername, usernameProblem } from '@/lib/api'
@@ -16,7 +16,7 @@ const LAST_USER = 'bt.last-username'
 /**
  * Sign in / create a profile. Everything happens on this computer, so it
  * works with no connection: the left column is the form, the right half is
- * Sprig's little world.
+ * a field of light ribbons.
  */
 export function AuthPage() {
   const [step, setStep] = useState<Step>('username')
@@ -262,7 +262,7 @@ function SignupStep({ initialUsername, remember, setRemember, onBack }: { initia
     <form onSubmit={submit} noValidate>
       <Heading title="Create your profile" subtitle="A private, local profile. No email, no cloud: just a username and a password." />
       <div className="flex flex-col gap-3">
-        <Field label="Your name" value={name} autoFocus autoComplete="name" onChange={(e) => setName(e.target.value)} placeholder="How Sprig should greet you" />
+        <Field label="Your name" value={name} autoFocus autoComplete="name" onChange={(e) => setName(e.target.value)} placeholder="How Tri should greet you" />
         <Field label="Username" value={username} autoComplete="username" spellCheck={false} onChange={(e) => (setUsername(e.target.value), setError(null))} hint={usernameHint} />
         <PasswordField label="Password" value={password} onChange={(v) => (setPassword(v), setError(null))} autoComplete="new-password" hint={<StrengthMeter password={password} />} />
         <PasswordField label="Confirm password" value={confirm} onChange={(v) => (setConfirm(v), setError(null))} autoComplete="new-password" hint={mismatch ? <span className="text-danger">Passwords don't match.</span> : null} />
@@ -396,62 +396,18 @@ function messageOf(err: unknown) {
   return err instanceof Error ? err.message : String(err)
 }
 
-// ── Right half: Sprig's world ───────────────────────────────────────────
+// ── Right half: ribbons of light ────────────────────────────────────────
 
 function Showcase() {
   return (
-    <aside className="relative hidden flex-1 overflow-hidden lg:block">
-      <div className="absolute inset-2 overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_50%_100%,#355e00_0%,#152600_42%,#070d00_75%)]">
-        {/* dotted field */}
-        <div className="absolute inset-0 opacity-[0.22] [background-image:radial-gradient(#a1fc0c_1px,transparent_1.2px)] [background-size:22px_22px] [mask-image:radial-gradient(70%_60%_at_50%_55%,#000,transparent)]" />
-        {/* glow behind Sprig */}
-        <div className="absolute top-1/2 left-1/2 size-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(161,252,12,.28),transparent)] blur-2xl" />
-        {/* orbit rings */}
-        {[340, 480, 620].map((d, i) => (
-          <motion.div
-            key={d}
-            className="absolute top-1/2 left-1/2 rounded-full border border-[#a1fc0c]/[0.08]"
-            style={{ width: d, height: d, marginLeft: -d / 2, marginTop: -d / 2 }}
-            animate={{ rotate: i % 2 ? -360 : 360 }}
-            transition={{ duration: 60 + i * 30, repeat: Infinity, ease: 'linear' }}
-          >
-            <span className="absolute -top-1 left-1/2 size-2 rounded-full bg-[#a1fc0c]/60 shadow-[0_0_12px_#a1fc0c]" />
-          </motion.div>
-        ))}
-
-        <div className="absolute inset-0 grid place-items-center">
-          <Mascot size={300} mood="idle" />
-        </div>
-
-        <Chip className="top-[22%] left-[12%]" delay={0.3} label="Groceries" value="On pace" tone="accent" />
-        <Chip className="right-[10%] bottom-[30%]" delay={0.5} label="Net worth" value="+4.2% this month" tone="accent" />
-        <Chip className="top-[16%] right-[16%]" delay={0.7} label="Netflix" value="Renews Friday" />
-
-        <div className="absolute inset-x-0 bottom-10 flex flex-col items-center gap-2 text-center">
-          <Wordmark className="text-[22px] text-white" />
-          <p className="max-w-xs text-[13.5px] text-white/60">Your money, mapped. Sprig keeps watch, even with no connection.</p>
+    <aside className="relative hidden flex-1 p-2 lg:block">
+      <div className="relative h-full overflow-hidden rounded-[28px]">
+        <RibbonGlow className="absolute inset-0" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-black/70 to-transparent p-10 pt-24">
+          <Wordmark className="text-[26px] text-white" />
+          <p className="max-w-sm text-[14px] leading-relaxed text-white/65">Your money, mapped. Private by design, and it works with no connection.</p>
         </div>
       </div>
     </aside>
-  )
-}
-
-function Chip({ className, label, value, tone, delay }: { className: string; label: string; value: string; tone?: 'accent'; delay: number }) {
-  return (
-    <motion.div
-      className={cn('absolute', className)}
-      initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      transition={{ delay, duration: 0.6, ease: EASE }}
-    >
-      <motion.div
-        animate={{ y: [0, -6, 0] }}
-        transition={{ duration: 5 + delay * 4, repeat: Infinity, ease: 'easeInOut' }}
-        className="rounded-2xl border border-white/10 bg-black/40 px-3.5 py-2.5 backdrop-blur-xl"
-      >
-        <div className="font-mono text-[10px] tracking-wider text-white/50 uppercase">{label}</div>
-        <div className={cn('mt-0.5 text-[13px] font-medium', tone === 'accent' ? 'text-[#a1fc0c]' : 'text-white')}>{value}</div>
-      </motion.div>
-    </motion.div>
   )
 }

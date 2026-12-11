@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { Dialog } from '@/components/ui/Dialog'
 import { Kbd } from '@/components/ui/Controls'
 import { IconEye, IconMoon, IconPlus, IconSearch, IconSun } from '@/components/icons'
-import { SprigAvatar } from '@/components/mascot'
+import { TriAvatar } from '@/components/mascot'
 import { useSettings } from '@/store/settings'
 import { useChat } from '@/store/chat'
 import { useUi } from '@/store/ui'
@@ -82,8 +82,8 @@ export function CommandPalette() {
                   })
                 }
               >
-                <SprigAvatar size={20} />
-                <span className="truncate">Ask Sprig “{query}”</span>
+                <TriAvatar size={20} />
+                <span className="truncate">Ask Tri “{query}”</span>
               </Command.Item>
             </Command.Group>
           )}
