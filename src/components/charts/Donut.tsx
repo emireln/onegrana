@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { animate, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { arc, pie } from 'd3-shape'
@@ -23,7 +24,8 @@ interface DonutProps {
  * The ring sweeps open clockwise on mount; hovering a slice (or its legend
  * row) lifts it outward and swaps the centre readout.
  */
-export function Donut({ data, size = 188, thickness = 14, centerLabel = 'Spent' }: DonutProps) {
+export function Donut({ data, size = 188, thickness = 14, centerLabel }: DonutProps) {
+  const t = useT()
   const [sweep, setSweep] = useState(0)
   const [hover, setHover] = useState<string | null>(null)
   const total = data.reduce((s, d) => s + d.value, 0)
@@ -67,7 +69,7 @@ export function Donut({ data, size = 188, thickness = 14, centerLabel = 'Spent' 
         </svg>
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <motion.div key={active?.id ?? 'total'} initial={{ opacity: 0, y: 4, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.25 }}>
-            <div className="label-caps">{active ? active.label : centerLabel}</div>
+            <div className="label-caps">{active ? active.label : (centerLabel ?? t('chart.spent'))}</div>
             <div className="money tnum mt-1 text-xl font-semibold tracking-tight">{formatMoney(active?.value ?? total, { decimals: false })}</div>
             {active && <div className="mt-0.5 font-mono text-[11px] text-fg-muted">{formatPercent(active.value / (total || 1))}</div>}
           </motion.div>

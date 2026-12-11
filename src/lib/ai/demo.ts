@@ -3,35 +3,39 @@
  * from the real aggregates so the chat UI can be exercised end to end.
  */
 import { budgetStatus, detectRecurring, monthRange, monthlyFlow, paceInsight, spendByGroup, type LedgerIndex } from '../aggregates'
+import { getT } from '@/i18n'
 import { formatDay, formatMoney, formatMonth, formatPercent } from '../format'
 
 const m = (c: number) => formatMoney(c, { decimals: false })
 
 export function demoAnswer(idx: LedgerIndex, question: string, today = new Date()): string {
+  const t = getT()
   const q = question.toLowerCase()
-  if (/subscri|recurr|assinatura/.test(q)) {
+  if (/subscri|recurr|assinatura|recorrent/.test(q)) {
     const rec = detectRecurring(idx, today)
     const total = rec.reduce((s, r) => s + r.amount, 0)
     return [
-      `You have **${rec.length} recurring charges** adding up to about **${m(total)} a month**.`,
+      t('demo.recurring', { count: rec.length, total: m(total) }),
       '',
-      '| Payee | Monthly | Next charge |',
+      t('demo.recurringHead'),
       '|---|---:|---|',
       ...rec.map((r) => `| ${r.payee} | ${formatMoney(r.amount)} | ${formatDay(r.nextDate)} |`),
       '',
-      `Rent and insurance make up most of it. The small digital ones (${rec.filter((r) => r.group?.id === 'cat-digital').map((r) => r.payee).join(', ')}) are easy to forget — worth a yearly review.`,
+      t('demo.recurringNote', { list: rec.filter((r) => r.group?.id === 'cat-digital').map((r) => r.payee).join(', ') }),
     ].join('\n')
   }
-  if (/budget|orçamento|envelope/.test(q)) {
+  if (/budget|orçamento|orcamento|envelope/.test(q)) {
     const b = budgetStatus(idx, today)
     return [
-      `Here's where your envelopes stand, with **${formatPercent(b[0]?.pace ?? 0)} of the month gone**:`,
+      t('demo.budgetsIntro', { pct: formatPercent(b[0]?.pace ?? 0) }),
       '',
-      ...b.map((x) => `- **${x.category.name}** — ${m(x.spent)} of ${m(x.limit)} (${formatPercent(x.ratio)})${x.state === 'over' ? ' · over budget' : x.state === 'watch' ? ' · running ahead of pace' : ''}`),
+      ...b.map(
+        (x) =>
+          t('demo.budgetLine', { name: x.category.name, spent: m(x.spent), limit: m(x.limit), pct: formatPercent(x.ratio) }) +
+          (x.state === 'over' ? t('demo.overBudget') : x.state === 'watch' ? t('demo.aheadPace') : ''),
+      ),
       '',
-      b.some((x) => x.state !== 'calm')
-        ? `The ones flagged are spending faster than the calendar. Slowing them for the next week brings you back on pace.`
-        : `Everything is tracking at or under pace. Nice and quiet.`,
+      b.some((x) => x.state !== 'calm') ? t('demo.flagged') : t('demo.allCalm'),
     ].join('\n')
   }
 
@@ -42,21 +46,25 @@ export function demoAnswer(idx: LedgerIndex, question: string, today = new Date(
   const prev = flows[flows.length - 2]
   const mover = pace.topMover
   return [
-    `### ${formatMonth(flows[flows.length - 1].month, 'long')}, so far`,
+    t('demo.soFar', { month: formatMonth(flows[flows.length - 1].month, 'long') }),
     '',
-    `You've spent **${m(pace.spentSoFar)}** month-to-date — ${pace.delta > 0 ? `**${m(pace.delta)} more**` : `**${m(-pace.delta)} less**`} than you usually have by day ${today.getDate()}.`,
+    t('demo.spent', {
+      spent: m(pace.spentSoFar),
+      delta: pace.delta > 0 ? t('demo.more', { amount: m(pace.delta) }) : t('demo.less', { amount: m(-pace.delta) }),
+      day: today.getDate(),
+    }),
     '',
-    '| Category | This month | Share |',
+    t('demo.categoryHead'),
     '|---|---:|---:|',
     ...groups.map((g) => `| ${g.group.name} | ${m(g.amount)} | ${formatPercent(g.share)} |`),
     '',
     mover && mover.delta > 0
-      ? `**What's off-pattern:** ${mover.group.name} is at ${m(mover.now)} against a typical ${m(mover.typical)} by now (+${m(mover.delta)}).`
-      : `**Nothing unusual** stands out against your last three months.`,
+      ? t('demo.offPattern', { category: mover.group.name, now: m(mover.now), typical: m(mover.typical), delta: m(mover.delta) })
+      : t('demo.nothing'),
     '',
-    prev ? `Last month closed with ${m(prev.income)} in and ${m(prev.expense)} out — a net of **${m(prev.net)}**.` : '',
+    prev ? t('demo.lastMonth', { income: m(prev.income), expense: m(prev.expense), net: m(prev.net) }) : '',
     '',
-    `_Demo mode: this answer was computed locally. Add a key in Settings → AI providers and run the desktop app to talk to a real model._`,
+    t('demo.footer'),
   ].join('\n')
 }
 

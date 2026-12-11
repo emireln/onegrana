@@ -13,12 +13,12 @@ use tauri::State;
 
 fn with_ledger<T>(state: &AppState, f: impl FnOnce(&mut Connection) -> AppResult<T>) -> AppResult<T> {
     let mut guard = state.session.lock().unwrap();
-    let session = guard.as_mut().ok_or_else(|| AppError::msg("Sign in first"))?;
+    let session = guard.as_mut().ok_or_else(|| AppError::msg("auth.err.signInFirst"))?;
     f(&mut session.db)
 }
 
 fn current_user(state: &AppState) -> AppResult<String> {
-    state.session.lock().unwrap().as_ref().map(|s| s.user.id.clone()).ok_or_else(|| AppError::msg("Sign in first"))
+    state.session.lock().unwrap().as_ref().map(|s| s.user.id.clone()).ok_or_else(|| AppError::msg("auth.err.signInFirst"))
 }
 
 fn start_session(state: &AppState, user: User, remember: bool) -> AppResult<User> {
@@ -62,8 +62,8 @@ pub struct Registered {
 }
 
 #[tauri::command]
-pub fn auth_register(state: State<'_, AppState>, username: String, display_name: String, password: String, remember: bool) -> AppResult<Registered> {
-    let (user, recovery_code) = auth::register(&state.users.lock().unwrap(), &username, &display_name, &password)?;
+pub fn auth_register(state: State<'_, AppState>, username: String, display_name: String, password: String, locale: String, remember: bool) -> AppResult<Registered> {
+    let (user, recovery_code) = auth::register(&state.users.lock().unwrap(), &username, &display_name, &password, &locale)?;
     let user = start_session(&state, user, remember)?;
     Ok(Registered { user, recovery_code })
 }
@@ -78,6 +78,15 @@ pub fn auth_login(state: State<'_, AppState>, username: String, password: String
 pub fn auth_reset(state: State<'_, AppState>, username: String, recovery_code: String, new_password: String, remember: bool) -> AppResult<User> {
     let user = auth::reset_password(&state.users.lock().unwrap(), &username, &recovery_code, &new_password)?;
     start_session(&state, user, remember)
+}
+
+#[tauri::command]
+pub fn auth_set_locale(state: State<'_, AppState>, locale: String) -> AppResult<User> {
+    let mut guard = state.session.lock().unwrap();
+    let session = guard.as_mut().ok_or_else(|| AppError::msg("auth.err.signInFirst"))?;
+    let user = auth::set_locale(&state.users.lock().unwrap(), &session.user.id, &locale)?;
+    session.user = user.clone();
+    Ok(user)
 }
 
 #[tauri::command]
@@ -124,7 +133,7 @@ pub fn ledger_reset(state: State<'_, AppState>) -> AppResult<()> {
 #[tauri::command]
 pub fn secret_set(state: State<'_, AppState>, provider: String, key: String) -> AppResult<()> {
     if key.trim().is_empty() {
-        return Err(AppError::msg("API key is empty"));
+        return Err(AppError::msg("ai.err.emptyKey"));
     }
     secrets::set(&current_user(&state)?, &provider, &key)
 }
@@ -152,7 +161,7 @@ pub fn secret_status(state: State<'_, AppState>, providers: Vec<String>) -> AppR
 pub async fn ai_list_models(state: State<'_, AppState>, provider: String, wire: Wire, base_url: String, requires_key: bool) -> AppResult<Vec<String>> {
     let key = secrets::get(&current_user(&state)?, &provider)?;
     if requires_key && key.is_none() {
-        return Err(AppError::msg("Save an API key first"));
+        return Err(AppError::msg("ai.err.saveKeyFirst"));
     }
     ai::list_models(wire, &base_url, key).await
 }

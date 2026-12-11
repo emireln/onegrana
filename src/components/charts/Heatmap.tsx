@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { addDays, formatDay, formatMoney, isoDay } from '@/lib/format'
@@ -10,10 +11,11 @@ interface HeatmapProps {
 }
 
 const LEVELS = [0.07, 0.22, 0.42, 0.66, 1]
-const DAYS = ['M', '', 'W', '', 'F', '', '']
 
 /** Calendar of daily spending; cells ripple in diagonally from the top-left. */
 export function Heatmap({ values, weeks = 18, today = new Date() }: HeatmapProps) {
+  const t = useT()
+  const DAYS = t('chart.heatDays').split(',')
   const [hover, setHover] = useState<{ date: string; value: number; col: number; row: number } | null>(null)
 
   const grid = useMemo(() => {
@@ -69,19 +71,19 @@ export function Heatmap({ values, weeks = 18, today = new Date() }: HeatmapProps
           <motion.span key={hover?.date ?? 'legend'} initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} transition={{ duration: 0.15 }} className="text-xs text-fg-muted">
             {hover ? (
               <>
-                {formatDay(hover.date, 'weekday')} · <span className="money tnum text-fg">{hover.value ? formatMoney(hover.value) : 'No spending'}</span>
+                {formatDay(hover.date, 'weekday')} · <span className="money tnum text-fg">{hover.value ? formatMoney(hover.value) : t('chart.noSpending')}</span>
               </>
             ) : (
-              `Last ${weeks} weeks`
+              t('chart.lastWeeks', { count: weeks })
             )}
           </motion.span>
         </AnimatePresence>
         <span className="flex items-center gap-1 font-mono text-[9px] text-fg-muted">
-          less
+          {t('chart.less')}
           {LEVELS.map((l) => (
             <span key={l} className="size-2.5 rounded-[2px]" style={{ background: `color-mix(in oklab, var(--bt-accent) ${l * 100}%, var(--bt-surface-hover))` }} />
           ))}
-          more
+          {t('chart.more')}
         </span>
       </div>
     </div>

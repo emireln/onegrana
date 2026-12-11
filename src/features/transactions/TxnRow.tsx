@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { IconFlow, IconTrendUp } from '@/components/icons'
@@ -35,6 +36,7 @@ interface TxnRowProps {
 }
 
 export function TxnRow({ v, index = 0, compact, trailing, onClick }: TxnRowProps) {
+  const t = useT()
   return (
     <motion.div
       layout="position"
@@ -49,7 +51,7 @@ export function TxnRow({ v, index = 0, compact, trailing, onClick }: TxnRowProps
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-[13.5px] font-medium text-fg">{v.t.payee}</span>
-          {v.t.status === 'pending' && <span className="rounded-full border border-dashed border-line-strong px-1.5 font-mono text-[9.5px] tracking-wider text-fg-muted uppercase">Pending</span>}
+          {v.t.status === 'pending' && <span className="rounded-full border border-dashed border-line-strong px-1.5 font-mono text-[9.5px] tracking-wider text-fg-muted uppercase">{t('txn.pending')}</span>}
         </div>
         <div className="truncate text-xs text-fg-muted">{describe(v)}</div>
       </div>

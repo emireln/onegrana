@@ -2,10 +2,16 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { PROVIDERS } from '@/lib/providers'
 
+export type Locale = 'en' | 'pt-BR'
+
+const firstLocale = (): Locale =>
+  typeof navigator !== 'undefined' && (navigator.languages ?? [navigator.language]).some((l) => l?.toLowerCase().startsWith('pt')) ? 'pt-BR' : 'en'
+
 export type Theme = 'dark' | 'light' | 'system'
 
 interface SettingsState {
   theme: Theme
+  locale: Locale
   reducedMotion: boolean
   privacy: boolean
   currency: string
@@ -24,6 +30,7 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       theme: 'dark',
+      locale: firstLocale(),
       reducedMotion: false,
       privacy: false,
       currency: 'USD',

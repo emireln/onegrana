@@ -10,6 +10,7 @@
  * Motion: every channel runs through a damped spring, so head turns, hops
  * and the sprout's follow-through ease in and settle instead of snapping.
  */
+import { getT } from '@/i18n'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -434,7 +435,7 @@ export default function Mascot3D({ size = 180, mood = 'idle', className, shadow 
           }}
         />
       )}
-      <div ref={host} role="img" aria-label="Tri, the Buckstree assistant" style={{ position: 'relative', width: size, height: size, cursor: 'pointer' }} />
+      <div ref={host} role="img" aria-label={getT()('mascot.label', { name: 'Tri' })} style={{ position: 'relative', width: size, height: size, cursor: 'pointer' }} />
     </div>
   )
 }

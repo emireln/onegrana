@@ -103,7 +103,7 @@ where
     F: Fn(StreamEvent),
 {
     if req.requires_key && key.is_none() {
-        return Err(AppError::msg(format!("No API key saved for {}. Add one in Settings → AI providers.", req.provider)));
+        return Err(AppError::msg(format!("ai.err.noKey|{}", req.provider)));
     }
     let base = trim_base(&req.base_url);
     let http = wire::chat_request(&client()?, &req, &base, key.as_deref())?;

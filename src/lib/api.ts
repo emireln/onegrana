@@ -6,6 +6,9 @@
 import type { Snapshot, Transaction } from './types'
 import type { Wire } from './providers'
 import { createSeed, createStarter } from './seed'
+import { useSettings, type Locale } from '@/store/settings'
+
+const locale = () => useSettings.getState().locale
 
 export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
@@ -30,7 +33,7 @@ function demoLoad(): Snapshot {
       /* fall through to a fresh seed */
     }
   }
-  const seed = createSeed()
+  const seed = createSeed(new Date(), locale())
   localStorage.setItem(DEMO_KEY, JSON.stringify(seed))
   return seed
 }
@@ -42,7 +45,7 @@ function demoSave(snap: Snapshot) {
 export const ledgerApi = {
   async load(): Promise<Snapshot> {
     if (!isTauri) return demoLoad()
-    if (await invoke<boolean>('ledger_is_empty')) await invoke('ledger_import', { snapshot: createSeed() })
+    if (await invoke<boolean>('ledger_is_empty')) await invoke('ledger_import', { snapshot: createSeed(new Date(), locale()) })
     return invoke<Snapshot>('ledger_snapshot')
   },
   async upsert(transaction: Transaction): Promise<void> {
@@ -59,7 +62,7 @@ export const ledgerApi = {
   },
   async resetDemo(): Promise<Snapshot> {
     if (isTauri) {
-      await invoke('ledger_import', { snapshot: createSeed() })
+      await invoke('ledger_import', { snapshot: createSeed(new Date(), locale()) })
       return invoke<Snapshot>('ledger_snapshot')
     }
     localStorage.removeItem(demoKey())
@@ -67,7 +70,7 @@ export const ledgerApi = {
   },
   /** Fill a brand-new profile with either the sample year or a clean slate. */
   async initialize(sample: boolean): Promise<void> {
-    const snapshot = sample ? createSeed() : createStarter()
+    const snapshot = sample ? createSeed(new Date(), locale()) : createStarter(locale())
     if (isTauri) return void (await invoke('ledger_import', { snapshot }))
     demoSave(snapshot)
   },
@@ -84,6 +87,7 @@ export interface User {
   username: string
   displayName: string
   createdAt: string
+  locale: Locale
 }
 
 interface DemoUser extends User {
@@ -112,7 +116,7 @@ async function hashNew(secret: string) {
 
 const demoUsers = (): DemoUser[] => JSON.parse(localStorage.getItem(USERS_KEY) ?? '[]')
 const saveDemoUsers = (users: DemoUser[]) => localStorage.setItem(USERS_KEY, JSON.stringify(users))
-const publicUser = ({ id, username, displayName, createdAt }: DemoUser): User => ({ id, username, displayName, createdAt })
+const publicUser = ({ id, username, displayName, createdAt, locale }: DemoUser): User => ({ id, username, displayName, createdAt, locale: locale ?? 'en' })
 
 export function normalizeUsername(u: string): string {
   return u.trim().toLowerCase()
@@ -120,9 +124,9 @@ export function normalizeUsername(u: string): string {
 
 export function usernameProblem(u: string): string | null {
   const n = normalizeUsername(u)
-  if (n.length < 3) return 'At least 3 characters.'
-  if (n.length > 32) return 'At most 32 characters.'
-  if (!/^[a-z0-9._-]+$/.test(n)) return 'Letters, numbers, dots, dashes and underscores only.'
+  if (n.length < 3) return 'auth.err.min3'
+  if (n.length > 32) return 'auth.err.max32'
+  if (!/^[a-z0-9._-]+$/.test(n)) return 'auth.err.chars'
   return null
 }
 
@@ -157,14 +161,14 @@ export const authApi = {
     const n = normalizeUsername(username)
     return demoUsers().some((u) => u.username === n)
   },
-  async register(username: string, displayName: string, password: string, remember: boolean): Promise<{ user: User; recoveryCode: string }> {
-    if (isTauri) return invoke('auth_register', { username, displayName, password, remember })
+  async register(username: string, displayName: string, password: string, locale: Locale, remember: boolean): Promise<{ user: User; recoveryCode: string }> {
+    if (isTauri) return invoke('auth_register', { username, displayName, password, locale, remember })
     const problem = usernameProblem(username)
     if (problem) throw new Error(problem)
-    if (password.length < 8) throw new Error('Use at least 8 characters.')
+    if (password.length < 8) throw new Error('auth.err.passwordShort')
     const n = normalizeUsername(username)
     const users = demoUsers()
-    if (users.some((u) => u.username === n)) throw new Error('That username is taken on this computer.')
+    if (users.some((u) => u.username === n)) throw new Error('auth.err.taken')
     const code = recoveryCode()
     const pw = await hashNew(password)
     const rc = await hashNew(normalizeCode(code))
@@ -173,6 +177,7 @@ export const authApi = {
       username: n,
       displayName: displayName.trim() || n,
       createdAt: new Date().toISOString(),
+      locale,
       salt: pw.salt,
       hash: pw.hash,
       recoverySalt: rc.salt,
@@ -184,19 +189,28 @@ export const authApi = {
   async login(username: string, password: string, remember: boolean): Promise<User> {
     if (isTauri) return invoke<User>('auth_login', { username, password, remember })
     const user = demoUsers().find((u) => u.username === normalizeUsername(username))
-    if (!user || (await pbkdf2(password, unb64(user.salt))) !== user.hash) throw new Error("That password doesn't match.")
+    if (!user || (await pbkdf2(password, unb64(user.salt))) !== user.hash) throw new Error('auth.err.wrongPassword')
     return demoStartSession(user, remember)
   },
   async reset(username: string, recoveryCode: string, newPassword: string, remember: boolean): Promise<User> {
     if (isTauri) return invoke<User>('auth_reset', { username, recoveryCode, newPassword, remember })
-    if (newPassword.length < 8) throw new Error('Use at least 8 characters.')
+    if (newPassword.length < 8) throw new Error('auth.err.passwordShort')
     const users = demoUsers()
     const user = users.find((u) => u.username === normalizeUsername(username))
-    if (!user || (await pbkdf2(normalizeCode(recoveryCode), unb64(user.recoverySalt))) !== user.recoveryHash) throw new Error("That recovery code isn't right.")
+    if (!user || (await pbkdf2(normalizeCode(recoveryCode), unb64(user.recoverySalt))) !== user.recoveryHash) throw new Error('auth.err.wrongCode')
     const pw = await hashNew(newPassword)
     Object.assign(user, pw)
     saveDemoUsers(users)
     return demoStartSession(user, remember)
+  },
+  async setLocale(locale: Locale): Promise<User | null> {
+    if (isTauri) return invoke<User>('auth_set_locale', { locale })
+    const users = demoUsers()
+    const user = users.find((u) => u.id === demoUser)
+    if (!user) return null
+    user.locale = locale
+    saveDemoUsers(users)
+    return publicUser(user)
   },
   async logout(): Promise<void> {
     if (isTauri) return void (await invoke('auth_logout'))

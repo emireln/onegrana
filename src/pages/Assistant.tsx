@@ -1,3 +1,5 @@
+import { useT } from '@/i18n'
+import { formatMoney } from '@/lib/format'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Mascot, MASCOT_NAME } from '@/components/mascot'
@@ -10,13 +12,14 @@ import { PROVIDERS } from '@/lib/providers'
 import { cn, EASE } from '@/lib/cn'
 
 const SUGGESTIONS = [
-  { title: 'X-ray this month', prompt: 'Do an X-ray of my month and point out what broke from my usual pattern.' },
-  { title: 'Subscriptions audit', prompt: 'List my recurring subscriptions and what they cost me per year.' },
-  { title: 'Budget check-in', prompt: 'How are my budgets doing? Which ones should I slow down on this week?' },
-  { title: 'Where can I save?', prompt: 'Looking at the last 3 months, where could I realistically save $300 a month?' },
-]
+  ['assistant.s1', 'assistant.s1Prompt'],
+  ['assistant.s2', 'assistant.s2Prompt'],
+  ['assistant.s3', 'assistant.s3Prompt'],
+  ['assistant.s4', 'assistant.s4Prompt'],
+] as const
 
 export function AssistantPage() {
+  const t = useT()
   const threads = useChat((s) => s.threads)
   const activeId = useChat((s) => s.activeId)
   const open = useChat((s) => s.open)
@@ -44,28 +47,28 @@ export function AssistantPage() {
     <div className="flex h-full">
       <aside className="flex w-60 shrink-0 flex-col border-r border-line-muted">
         <div className="flex items-center justify-between px-4 pt-7 pb-3">
-          <span className="label-caps">Conversations</span>
-          <button onClick={() => open(null)} aria-label="New conversation" className="grid size-7 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+          <span className="label-caps">{t('assistant.conversations')}</span>
+          <button onClick={() => open(null)} aria-label={t('assistant.new')} className="grid size-7 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
             <IconPlus size={15} />
           </button>
         </div>
         <ul className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
           <AnimatePresence initial={false}>
-            {threads.map((t) => (
-              <motion.li key={t.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="group relative">
+            {threads.map((th) => (
+              <motion.li key={th.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="group relative">
                 <button
-                  onClick={() => open(t.id)}
-                  className={cn('w-full cursor-pointer truncate rounded-xl py-2 pr-8 pl-3 text-left text-[13px] transition-colors', t.id === activeId ? 'bg-surface-hover text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg-subtle')}
+                  onClick={() => open(th.id)}
+                  className={cn('w-full cursor-pointer truncate rounded-xl py-2 pr-8 pl-3 text-left text-[13px] transition-colors', th.id === activeId ? 'bg-surface-hover text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg-subtle')}
                 >
-                  {t.title}
+                  {th.title}
                 </button>
-                <button onClick={() => remove(t.id)} aria-label="Delete conversation" className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-expense">
+                <button onClick={() => remove(th.id)} aria-label={t('assistant.delete')} className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-expense">
                   <IconTrash size={13} />
                 </button>
               </motion.li>
             ))}
           </AnimatePresence>
-          {!threads.length && <li className="px-3 py-2 text-xs text-fg-disabled">Your questions will live here.</li>}
+          {!threads.length && <li className="px-3 py-2 text-xs text-fg-disabled">{t('assistant.empty')}</li>}
         </ul>
       </aside>
 
@@ -77,25 +80,25 @@ export function AssistantPage() {
                 <Mascot size={176} mood={draft.trim() ? 'happy' : 'idle'} />
               </motion.div>
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="font-display -mt-1 text-[13px] font-medium tracking-[0.02em] text-accent-text">
-                Hi, I'm {MASCOT_NAME}
+                {t('assistant.hi', { name: MASCOT_NAME })}
               </motion.div>
               <motion.h1 initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.5, duration: 0.6, ease: EASE }} className="mt-3 text-center text-[30px] font-semibold tracking-[-0.03em] text-fg">
-                What do you want to know about your money?
+                {t('assistant.question')}
               </motion.h1>
               <div className="mt-8 w-full max-w-[680px]">
                 <Composer autoFocus keyStatus={keyStatus} />
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  {SUGGESTIONS.map((s, i) => (
+                  {SUGGESTIONS.map(([title, prompt], i) => (
                     <motion.button
-                      key={s.title}
+                      key={title}
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.8 + i * 0.06, duration: 0.4, ease: EASE }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={() => void send(s.prompt)}
+                      onClick={() => void send(t(prompt, { amount: formatMoney(30_000, { decimals: false }) }))}
                       className="cursor-pointer rounded-[18px] border border-line-muted bg-surface/50 px-4 py-3 text-left transition-colors hover:border-line hover:bg-surface"
                     >
-                      <div className="text-[13px] font-medium text-fg">{s.title}</div>
+                      <div className="text-[13px] font-medium text-fg">{t(title)}</div>
                     </motion.button>
                   ))}
                 </div>

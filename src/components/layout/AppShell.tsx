@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { useLocation, useNavigate, useOutlet } from 'react-router'
@@ -13,6 +14,7 @@ import { Sidebar } from './Sidebar'
 import { RecoveryCodeDialog } from '@/features/auth/RecoveryCodeDialog'
 
 export function AppShell() {
+  const t = useT()
   const outlet = useOutlet()
   const location = useLocation()
   const navigate = useNavigate()
@@ -20,6 +22,7 @@ export function AppShell() {
   const error = useLedger((s) => s.error)
   const load = useLedger((s) => s.load)
   const privacy = useSettings((s) => s.privacy)
+  const locale = useSettings((s) => s.locale)
   const setPalette = useUi((s) => s.setPalette)
   const setNewTxn = useUi((s) => s.setNewTransaction)
 
@@ -56,7 +59,7 @@ export function AppShell() {
         {status === 'ready' ? (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={location.pathname}
+              key={`${locale}:${location.pathname}`}
               className="h-full"
               initial={{ opacity: 0, filter: 'blur(6px)' }}
               animate={{ opacity: 1, filter: 'blur(0px)' }}
@@ -73,7 +76,7 @@ export function AppShell() {
               <motion.div initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.9, duration: 0.5 }}>
                 <Wordmark className="text-[26px] text-fg" />
               </motion.div>
-              <p className="text-sm text-fg-muted">{status === 'error' ? `Couldn't open your ledger: ${error}` : 'Opening your ledger…'}</p>
+              <p className="text-sm text-fg-muted">{status === 'error' ? t('shell.openError', { error: t.msg(error ?? '') }) : t('shell.opening')}</p>
             </div>
           </div>
         )}

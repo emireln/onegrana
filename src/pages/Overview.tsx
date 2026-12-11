@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -19,12 +20,13 @@ import { useAuth } from '@/store/auth'
 import { useChat } from '@/store/chat'
 import { useUi } from '@/store/ui'
 import { balanceSeries, budgetStatus, catColor, dailySpend, monthlyFlow, monthRange, paceInsight, safeToSpend, spendByGroup, viewTxn } from '@/lib/aggregates'
-import { addDays, formatMoney, formatPercent, greeting, isoDay } from '@/lib/format'
+import { addDays, formatMoney, formatPercent, greeting, isoDay, formatDate, capitalize } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
 type Range = '30' | '90' | '180'
 
 export function OverviewPage() {
+  const t = useT()
   const user = useAuth((s) => s.user)
   const idx = useLedgerIndex()!
   const navigate = useNavigate()
@@ -72,15 +74,15 @@ export function OverviewPage() {
 
   return (
     <Page
-      eyebrow={new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(today)}
+      eyebrow={capitalize(formatDate(today, { weekday: 'long', month: 'long', day: 'numeric' }))}
       title={user ? `${greeting(today)}, ${user.displayName.split(' ')[0]}.` : `${greeting(today)}.`}
       actions={
         <>
           <Button variant="outline" size="sm" onClick={() => useUi.getState().setPalette(true)}>
-            Search <Kbd className="ml-1">Ctrl K</Kbd>
+            {t('common.search')} <Kbd className="ml-1">Ctrl K</Kbd>
           </Button>
           <Button size="sm" onClick={() => setNewTxn(true)}>
-            <IconPlus size={15} /> New transaction
+            <IconPlus size={15} /> {t('overview.newTxn')}
           </Button>
         </>
       }
@@ -90,7 +92,7 @@ export function OverviewPage() {
         <Card index={0} className="col-span-12 xl:col-span-8">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="label-caps">Net worth</div>
+              <div className="label-caps">{t('common.netWorth')}</div>
               <Money cents={last} rolling decimals={false} className="mt-2 text-[44px] font-semibold tracking-[-0.035em] text-fg" />
               <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="mt-2 flex items-center gap-2 text-[13px]">
                 <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium', change >= 0 ? 'bg-accent-subtle text-accent-text' : 'bg-expense/12 text-expense')}>
@@ -98,7 +100,7 @@ export function OverviewPage() {
                   <span className="money tnum">{formatMoney(change, { signed: true, decimals: false })}</span>
                 </span>
                 <span className="text-fg-muted">
-                  {formatPercent(first ? change / Math.abs(first) : 0, 1)} over the last {range} days
+                  {t('overview.overRange', { pct: formatPercent(first ? change / Math.abs(first) : 0, 1), days: Number(range) })}
                 </span>
               </motion.div>
             </div>
@@ -106,9 +108,9 @@ export function OverviewPage() {
               value={range}
               onChange={setRange}
               options={[
-                { value: '30', label: '1M' },
-                { value: '90', label: '3M' },
-                { value: '180', label: '6M' },
+                { value: '30', label: t('range.1m') },
+                { value: '90', label: t('range.3m') },
+                { value: '180', label: t('range.6m') },
               ]}
             />
           </div>
@@ -119,25 +121,25 @@ export function OverviewPage() {
 
         {/* This month */}
         <Card index={1} className="col-span-12 flex flex-col md:col-span-6 xl:col-span-4">
-          <CardHeader label="This month" />
+          <CardHeader label={t('overview.thisMonth')} />
           <div className="grid grid-cols-2 gap-4">
-            <Stat label="Money in" cents={data.month.income} tone="accent" />
-            <Stat label="Money out" cents={data.month.expense} />
+            <Stat label={t('common.moneyIn')} cents={data.month.income} tone="accent" />
+            <Stat label={t('common.moneyOut')} cents={data.month.expense} />
           </div>
           <div className="mt-5 rounded-[16px] border border-line-muted bg-canvas/60 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <div className="label-caps">Safe to spend / day</div>
+                <div className="label-caps">{t('overview.safePerDay')}</div>
                 <Money cents={data.safe.perDay} rolling decimals={false} delay={0.2} className="mt-2 text-[28px] font-semibold tracking-tight text-fg" />
                 <div className="mt-1 text-xs text-fg-muted">
-                  <span className="money">{formatMoney(data.safe.remaining, { decimals: false })}</span> left in budgets · {data.safe.daysLeft} days
+                  {t.rich('overview.leftInBudgets', { amount: <span className="money">{formatMoney(data.safe.remaining, { decimals: false })}</span>, count: data.safe.daysLeft })}
                 </div>
               </div>
               <Sparkline values={data.cumulative} width={104} height={44} color="var(--bt-fg-subtle)" delay={0.4} />
             </div>
           </div>
           <div className="mt-auto pt-4 text-xs text-fg-muted">
-            Net so far <Money cents={data.month.net} signed decimals={false} className={cn('font-medium', data.month.net >= 0 ? 'text-accent-text' : 'text-expense')} />
+            {t('overview.netSoFar')} <Money cents={data.month.net} signed decimals={false} className={cn('font-medium', data.month.net >= 0 ? 'text-accent-text' : 'text-expense')} />
           </div>
         </Card>
 
@@ -153,19 +155,23 @@ export function OverviewPage() {
             <p className="min-w-0 flex-1 text-[14px] text-fg-subtle">
               {mover.delta > 0 ? (
                 <>
-                  <span className="font-medium text-fg">{mover.group.name}</span> is running <span className="money font-medium text-fg">{formatMoney(mover.delta, { decimals: false })}</span> ahead of your usual pace for day {today.getDate()}.{' '}
-                  <span className="text-fg-muted">Overall you're {data.pace.delta >= 0 ? 'above' : 'below'} your 3-month average.</span>
+                  {t.rich('overview.moverAhead', {
+                    category: <span className="font-medium text-fg">{mover.group.name}</span>,
+                    amount: <span className="money font-medium text-fg">{formatMoney(mover.delta, { decimals: false })}</span>,
+                    day: today.getDate(),
+                  })}{' '}
+                  <span className="text-fg-muted">{data.pace.delta >= 0 ? t('overview.overallAbove') : t('overview.overallBelow')}</span>
                 </>
               ) : (
-                <>Spending is tracking at or below your usual pace across every category. Quiet month.</>
+                <>{t('overview.quiet')}</>
               )}
             </p>
             <span className="orbit shrink-0 rounded-full">
               <button
-                onClick={() => ask('Do an X-ray of my month and point out what broke from my usual pattern.')}
+                onClick={() => ask(t('overview.xrayPrompt'))}
                 className="relative z-10 flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-canvas px-4 text-[13px] font-medium text-fg transition-colors hover:bg-surface"
               >
-                X-ray this month <IconArrowUpRight size={14} />
+                {t('overview.xray')} <IconArrowUpRight size={14} />
               </button>
             </span>
           </motion.div>
@@ -174,15 +180,15 @@ export function OverviewPage() {
         {/* Cash flow */}
         <Card index={2} className="col-span-12 xl:col-span-7">
           <CardHeader
-            label="Cash flow"
-            title="Six months in and out"
+            label={t('overview.cashFlow')}
+            title={t('overview.cashFlowTitle')}
             action={
               <div className="flex items-center gap-3 font-mono text-[10.5px] text-fg-muted uppercase">
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-accent" /> In
+                  <span className="size-2 rounded-full bg-accent" /> {t('common.in')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-fg-subtle opacity-60" /> Out
+                  <span className="size-2 rounded-full bg-fg-subtle opacity-60" /> {t('common.out')}
                 </span>
               </div>
             }
@@ -192,13 +198,13 @@ export function OverviewPage() {
 
         {/* Spending donut */}
         <Card index={3} className="col-span-12 xl:col-span-5">
-          <CardHeader label="Where it went" title="Spending this month" action={<Link to="/reports" className="text-xs text-fg-muted hover:text-fg">Reports →</Link>} />
-          <Donut data={data.groups.map((g) => ({ id: g.group.id, label: g.group.name, value: g.amount, color: catColor(g.group) }))} />
+          <CardHeader label={t('overview.whereItWent')} title={t('overview.spendingThisMonth')} action={<Link to="/reports" className="text-xs text-fg-muted hover:text-fg">{t('overview.reportsLink')}</Link>} />
+          <Donut centerLabel={t('chart.spent')} data={data.groups.map((g) => ({ id: g.group.id, label: g.group.name, value: g.amount, color: catColor(g.group) }))} />
         </Card>
 
         {/* Budgets */}
         <Card index={4} className="col-span-12 md:col-span-6 xl:col-span-4">
-          <CardHeader label="Budgets" title={`${formatPercent(data.budgets[0]?.pace ?? 0)} of the month gone`} action={<Link to="/budgets" className="text-xs text-fg-muted hover:text-fg">All →</Link>} />
+          <CardHeader label={t('nav.budgets')} title={t('overview.monthGone', { pct: formatPercent(data.budgets[0]?.pace ?? 0) })} action={<Link to="/budgets" className="text-xs text-fg-muted hover:text-fg">{t('common.allArrow')}</Link>} />
           <div className="space-y-4">
             {data.budgets.slice(0, 5).map((b, i) => (
               <div key={b.category.id}>
@@ -217,13 +223,13 @@ export function OverviewPage() {
 
         {/* Heatmap */}
         <Card index={5} className="col-span-12 md:col-span-6 xl:col-span-4">
-          <CardHeader label="Rhythm" title="Daily spending" />
+          <CardHeader label={t('overview.rhythm')} title={t('overview.dailySpending')} />
           <Heatmap values={data.daily} weeks={18} today={today} />
         </Card>
 
         {/* Recent */}
         <Card index={6} className="col-span-12 xl:col-span-4">
-          <CardHeader label="Latest" title="Recent activity" action={<Link to="/transactions" className="text-xs text-fg-muted hover:text-fg">All →</Link>} />
+          <CardHeader label={t('overview.latest')} title={t('overview.recent')} action={<Link to="/transactions" className="text-xs text-fg-muted hover:text-fg">{t('common.allArrow')}</Link>} />
           <div className="-mx-2 -mb-2">
             {data.recent.map((v, i) => (
               <TxnRow key={v.t.id} v={v} index={i} compact />

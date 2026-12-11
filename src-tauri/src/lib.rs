@@ -92,6 +92,7 @@ pub fn run() {
             commands::auth_register,
             commands::auth_login,
             commands::auth_reset,
+            commands::auth_set_locale,
             commands::auth_logout,
             commands::ledger_is_empty,
             commands::ledger_snapshot,

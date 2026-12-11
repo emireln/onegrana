@@ -8,6 +8,9 @@ import { Switch } from '@/components/ui/Controls'
 import { authApi, normalizeUsername, usernameProblem } from '@/lib/api'
 import { cn, EASE } from '@/lib/cn'
 import { useAuth } from '@/store/auth'
+import { useSettings } from '@/store/settings'
+import { useT, type Translator } from '@/i18n'
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 
 type Step = 'username' | 'password' | 'recover' | 'signup'
 
@@ -28,6 +31,13 @@ export function AuthPage() {
   return (
     <div className="flex h-full bg-root text-fg">
       <section className="relative flex min-w-0 flex-1 flex-col items-center justify-center overflow-y-auto px-8 py-10">
+        <AnimatePresence>
+          {step !== 'signup' && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute top-6 right-6">
+              <LanguageSwitcher />
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="w-full max-w-[400px]">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -53,6 +63,7 @@ export function AuthPage() {
 // ── Steps ───────────────────────────────────────────────────────────────
 
 function UsernameStep({ username, setUsername, onNext, onSignup }: { username: string; setUsername: (v: string) => void; onNext: () => void; onSignup: () => void }) {
+  const t = useT()
   const [error, setError] = useState<ReactNode>(null)
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -61,16 +72,16 @@ function UsernameStep({ username, setUsername, onNext, onSignup }: { username: s
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const problem = usernameProblem(username)
-    if (problem) return setError(problem)
+    if (problem) return setError(t.msg(problem))
     setBusy(true)
     try {
       if (await authApi.exists(username)) onNext()
       else
         setError(
           <>
-            No profile called <b className="font-medium text-fg">@{normalizeUsername(username)}</b> on this computer.{' '}
+            {t.rich('auth.notFound', { user: <b className="font-medium text-fg">@{normalizeUsername(username)}</b> })}{' '}
             <button type="button" onClick={onSignup} className="cursor-pointer text-accent-text hover:underline">
-              Create it
+              {t('auth.createIt')}
             </button>
           </>,
         )
@@ -81,14 +92,14 @@ function UsernameStep({ username, setUsername, onNext, onSignup }: { username: s
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading title="Good to see you again" />
+      <Heading title={t('auth.welcome')} />
       <Field
         ref={input}
-        label="Username"
+        label={t('auth.username')}
         value={username}
         autoComplete="username"
         spellCheck={false}
-        placeholder="e.g. ana.lima"
+        placeholder={t('auth.usernamePlaceholder')}
         onChange={(e) => {
           setUsername(e.target.value)
           setError(null)
@@ -97,12 +108,12 @@ function UsernameStep({ username, setUsername, onNext, onSignup }: { username: s
       />
       <ErrorLine>{error}</ErrorLine>
       <PillButton busy={busy} disabled={!username.trim()}>
-        Continue
+        {t('auth.continue')}
       </PillButton>
       <Footer>
-        Don't have a profile yet?{' '}
+        {t('auth.noProfile')}{' '}
         <button type="button" onClick={onSignup} className="cursor-pointer font-medium text-accent-text hover:underline">
-          Create one
+          {t('auth.createOne')}
         </button>
       </Footer>
     </form>
@@ -110,6 +121,7 @@ function UsernameStep({ username, setUsername, onNext, onSignup }: { username: s
 }
 
 function PasswordStep({ username, remember, setRemember, onBack, onForgot }: { username: string; remember: boolean; setRemember: (v: boolean) => void; onBack: () => void; onForgot: () => void }) {
+  const t = useT()
   const login = useAuth((s) => s.login)
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -123,7 +135,7 @@ function PasswordStep({ username, remember, setRemember, onBack, onForgot }: { u
       await login(username, password, remember)
       localStorage.setItem(LAST_USER, normalizeUsername(username))
     } catch (err) {
-      setError(messageOf(err))
+      setError(t.msg(messageOf(err)))
       setShake((n) => n + 1)
       setBusy(false)
     }
@@ -131,26 +143,26 @@ function PasswordStep({ username, remember, setRemember, onBack, onForgot }: { u
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading title="Your password" subtitle={`@${normalizeUsername(username)}`} />
+      <Heading title={t('auth.yourPassword')} subtitle={`@${normalizeUsername(username)}`} />
       <motion.div key={shake} animate={shake ? { x: [0, -8, 7, -4, 2, 0] } : undefined} transition={{ duration: 0.4 }}>
-        <PasswordField label="Password" value={password} onChange={(v) => (setPassword(v), setError(null))} autoFocus autoComplete="current-password" />
+        <PasswordField label={t('auth.password')} value={password} onChange={(v) => (setPassword(v), setError(null))} autoFocus autoComplete="current-password" />
       </motion.div>
       <ErrorLine>{error}</ErrorLine>
       <div className="mt-3 flex items-center justify-between">
         <button type="button" onClick={onForgot} className="cursor-pointer text-[13px] text-fg-subtle underline decoration-line-strong underline-offset-4 transition-colors hover:text-fg">
-          Forgot my password
+          {t('auth.forgot')}
         </button>
         <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-fg-subtle">
-          Keep me signed in
-          <Switch checked={remember} onChange={setRemember} label="Keep me signed in" />
+          {t('auth.keepSignedIn')}
+          <Switch checked={remember} onChange={setRemember} label={t('auth.keepSignedIn')} />
         </label>
       </div>
       <PillButton busy={busy} disabled={!password}>
-        Sign in
+        {t('auth.signIn')}
       </PillButton>
       <Footer>
         <button type="button" onClick={onBack} className="cursor-pointer font-medium text-accent-text hover:underline">
-          Back to login
+          {t('auth.backToLogin')}
         </button>
       </Footer>
     </form>
@@ -158,6 +170,7 @@ function PasswordStep({ username, remember, setRemember, onBack, onForgot }: { u
 }
 
 function RecoverStep({ username, remember, onBack }: { username: string; remember: boolean; onBack: () => void }) {
+  const t = useT()
   const reset = useAuth((s) => s.reset)
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
@@ -166,22 +179,22 @@ function RecoverStep({ username, remember, onBack }: { username: string; remembe
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (password.length < 8) return setError('Use at least 8 characters.')
+    if (password.length < 8) return setError(t('auth.err.passwordShort'))
     setBusy(true)
     try {
       await reset(username, code, password, remember)
     } catch (err) {
-      setError(messageOf(err))
+      setError(t.msg(messageOf(err)))
       setBusy(false)
     }
   }
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading title="Reset your password" />
+      <Heading title={t('auth.resetTitle')} />
       <div className="flex flex-col gap-3">
         <Field
-          label="Recovery code"
+          label={t('auth.recoveryCode')}
           value={code}
           autoFocus
           spellCheck={false}
@@ -189,15 +202,15 @@ function RecoverStep({ username, remember, onBack }: { username: string; remembe
           className="[&_input]:font-mono [&_input]:tracking-wider [&_input]:uppercase"
           onChange={(e) => (setCode(e.target.value), setError(null))}
         />
-        <PasswordField label="New password" value={password} onChange={(v) => (setPassword(v), setError(null))} autoComplete="new-password" />
+        <PasswordField label={t('auth.newPassword')} value={password} onChange={(v) => (setPassword(v), setError(null))} autoComplete="new-password" />
       </div>
       <ErrorLine>{error}</ErrorLine>
       <PillButton busy={busy} disabled={!code.trim() || !password}>
-        Reset and sign in
+        {t('auth.resetSubmit')}
       </PillButton>
       <Footer>
         <button type="button" onClick={onBack} className="cursor-pointer font-medium text-accent-text hover:underline">
-          Back to password
+          {t('auth.backToPassword')}
         </button>
       </Footer>
     </form>
@@ -205,6 +218,9 @@ function RecoverStep({ username, remember, onBack }: { username: string; remembe
 }
 
 function SignupStep({ initialUsername, remember, setRemember, onBack }: { initialUsername: string; remember: boolean; setRemember: (v: boolean) => void; onBack: () => void }) {
+  const t = useT()
+  const locale = useSettings((s) => s.locale)
+  const setLocale = (l: typeof locale) => useSettings.getState().set({ locale: l })
   const register = useAuth((s) => s.register)
   const [name, setName] = useState('')
   const [username, setUsername] = useState(initialUsername)
@@ -231,48 +247,52 @@ function SignupStep({ initialUsername, remember, setRemember, onBack }: { initia
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!ready) return setError(password.length < 8 ? 'Use at least 8 characters for the password.' : 'Check the highlighted fields.')
+    if (!ready) return setError(password.length < 8 ? t('auth.passwordShortFull') : t('auth.checkFields'))
     setBusy(true)
     try {
-      await register({ username, displayName: name, password, remember, sample })
+      await register({ username, displayName: name, password, locale, remember, sample })
       localStorage.setItem(LAST_USER, normalizeUsername(username))
     } catch (err) {
-      setError(messageOf(err))
+      setError(t.msg(messageOf(err)))
       setBusy(false)
     }
   }
 
   const usernameHint = usernameError ? (
-    <span className="text-danger">{usernameError}</span>
+    <span className="text-danger">{t.msg(usernameError)}</span>
   ) : taken ? (
-    <span className="text-danger">That username is taken on this computer.</span>
+    <span className="text-danger">{t('auth.err.taken')}</span>
   ) : username ? (
     <span className="flex items-center gap-1 text-accent-text">
-      <IconCheck size={12} /> @{normalizeUsername(username)} is free
+      <IconCheck size={12} /> {t('auth.isFree', { user: `@${normalizeUsername(username)}` })}
     </span>
   ) : null
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading title="Create your profile" />
+      <Heading title={t('auth.createTitle')} />
       <div className="flex flex-col gap-3">
-        <Field label="Your name" value={name} autoFocus autoComplete="name" onChange={(e) => setName(e.target.value)} />
-        <Field label="Username" value={username} autoComplete="username" spellCheck={false} onChange={(e) => (setUsername(e.target.value), setError(null))} hint={usernameHint} />
-        <PasswordField label="Password" value={password} onChange={(v) => (setPassword(v), setError(null))} autoComplete="new-password" hint={<StrengthMeter password={password} />} />
-        <PasswordField label="Confirm password" value={confirm} onChange={(v) => (setConfirm(v), setError(null))} autoComplete="new-password" hint={mismatch ? <span className="text-danger">Passwords don't match.</span> : null} />
+        <Field label={t('auth.yourName')} value={name} autoFocus autoComplete="name" onChange={(e) => setName(e.target.value)} />
+        <Field label={t('auth.username')} value={username} autoComplete="username" spellCheck={false} onChange={(e) => (setUsername(e.target.value), setError(null))} hint={usernameHint} />
+        <PasswordField label={t('auth.password')} value={password} onChange={(v) => (setPassword(v), setError(null))} autoComplete="new-password" hint={<StrengthMeter password={password} t={t} />} />
+        <PasswordField label={t('auth.confirmPassword')} value={confirm} onChange={(v) => (setConfirm(v), setError(null))} autoComplete="new-password" hint={mismatch ? <span className="text-danger">{t('auth.mismatch')}</span> : null} />
       </div>
       <div className="mt-4 flex flex-col gap-3 rounded-input border border-line bg-surface/50 p-3.5">
-        <ToggleRow checked={sample} onChange={setSample} label="Start with sample data" />
-        <ToggleRow checked={remember} onChange={setRemember} label="Keep me signed in" />
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-[13.5px] text-fg">{t('lang.label')}</span>
+          <LanguageSwitcher value={locale} onChange={setLocale} />
+        </div>
+        <ToggleRow checked={sample} onChange={setSample} label={t('auth.sampleData')} />
+        <ToggleRow checked={remember} onChange={setRemember} label={t('auth.keepSignedIn')} />
       </div>
       <ErrorLine>{error}</ErrorLine>
       <PillButton busy={busy} disabled={!ready}>
-        Create profile
+        {t('auth.createSubmit')}
       </PillButton>
       <Footer>
-        Already have a profile?{' '}
+        {t('auth.haveProfile')}{' '}
         <button type="button" onClick={onBack} className="cursor-pointer font-medium text-accent-text hover:underline">
-          Sign in
+          {t('auth.signIn')}
         </button>
       </Footer>
     </form>
@@ -292,6 +312,7 @@ function Heading({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
 }
 
 function PasswordField({ label, value, onChange, hint, autoFocus, autoComplete }: { label: string; value: string; onChange: (v: string) => void; hint?: ReactNode; autoFocus?: boolean; autoComplete?: string }) {
+  const t = useT()
   const [show, setShow] = useState(false)
   return (
     <Field
@@ -307,7 +328,7 @@ function PasswordField({ label, value, onChange, hint, autoFocus, autoComplete }
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
-          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-label={show ? t('auth.hidePassword') : t('auth.showPassword')}
           className="grid size-9 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-pressed hover:text-fg"
         >
           {show ? <IconEyeOff size={17} /> : <IconEye size={17} />}
@@ -317,10 +338,10 @@ function PasswordField({ label, value, onChange, hint, autoFocus, autoComplete }
   )
 }
 
-function StrengthMeter({ password }: { password: string }) {
+function StrengthMeter({ password, t }: { password: string; t: Translator }) {
   if (!password) return null
   const score = Math.min(4, [password.length >= 8, password.length >= 12, /[A-Z]/.test(password) && /[a-z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length)
-  const labels = ['Too short', 'Weak', 'Okay', 'Good', 'Strong']
+  const labels = [t('auth.strength0'), t('auth.strength1'), t('auth.strength2'), t('auth.strength3'), t('auth.strength4')]
   const level = password.length < 8 ? 0 : score
   return (
     <span className="flex items-center gap-2">
@@ -347,8 +368,9 @@ function ToggleRow({ checked, onChange, label, hint }: { checked: boolean; onCha
 }
 
 function ClearButton({ onClick }: { onClick: () => void }) {
+  const t = useT()
   return (
-    <button type="button" onClick={onClick} aria-label="Clear" className="grid size-7 cursor-pointer place-items-center rounded-full bg-surface-pressed text-fg-muted transition-colors hover:text-fg">
+    <button type="button" onClick={onClick} aria-label={t('common.clear')} className="grid size-7 cursor-pointer place-items-center rounded-full bg-surface-pressed text-fg-muted transition-colors hover:text-fg">
       <IconClose size={12} strokeWidth={2} />
     </button>
   )

@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { NavLink, useLocation } from 'react-router'
 import { LogoMark, Wordmark } from '@/components/brand/Logo'
@@ -9,6 +10,7 @@ import { cn, SPRING } from '@/lib/cn'
 import { NAV, SETTINGS_NAV, type NavItem } from './nav'
 
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
+  const t = useT()
   const expanded = useSettings((s) => s.railExpanded)
   const privacy = useSettings((s) => s.privacy)
   const set = useSettings((s) => s.set)
@@ -35,7 +37,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       </div>
 
       <div className="mt-4 px-3">
-        <RailButton label="Search" hint={<Kbd>Ctrl K</Kbd>} expanded={expanded} onClick={onSearch}>
+        <RailButton label={t('nav.search')} hint={<Kbd>Ctrl K</Kbd>} expanded={expanded} onClick={onSearch}>
           <IconSearch size={18} />
         </RailButton>
       </div>
@@ -47,14 +49,14 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-1 px-3">
-        <RailButton label={privacy ? 'Show amounts' : 'Hide amounts'} expanded={expanded} onClick={() => set({ privacy: !privacy })}>
+        <RailButton label={privacy ? t('common.showAmounts') : t('common.hideAmounts')} expanded={expanded} onClick={() => set({ privacy: !privacy })}>
           {privacy ? <IconEyeOff size={18} /> : <IconEye size={18} />}
         </RailButton>
         <RailLink item={SETTINGS_NAV} expanded={expanded} active={pathname.startsWith('/settings')} />
-        <RailButton label={user ? `Sign out · ${user.username}` : 'Sign out'} expanded={expanded} onClick={() => void logout()}>
+        <RailButton label={user ? t('nav.signOutAs', { user: user.username }) : t('nav.signOut')} expanded={expanded} onClick={() => void logout()}>
           <IconLogout size={18} />
         </RailButton>
-        <RailButton label={expanded ? 'Collapse' : 'Expand'} expanded={expanded} onClick={() => set({ railExpanded: !expanded })}>
+        <RailButton label={expanded ? t('nav.collapse') : t('nav.expand')} expanded={expanded} onClick={() => set({ railExpanded: !expanded })}>
           <IconPanel size={18} />
         </RailButton>
       </div>
@@ -65,10 +67,12 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
 const itemClass = 'relative flex h-10 w-full cursor-pointer items-center gap-3 rounded-full px-[11px] text-[13.5px] transition-colors duration-150'
 
 function RailLink({ item, expanded, active }: { item: NavItem; expanded: boolean; active: boolean }) {
+  const t = useT()
   const Icon = item.icon
+  const label = t(item.label)
   return (
-    <Tooltip label={item.label} disabled={expanded}>
-      <NavLink to={item.to} className={cn(itemClass, active ? 'text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg-subtle')} aria-label={item.label}>
+    <Tooltip label={label} disabled={expanded}>
+      <NavLink to={item.to} className={cn(itemClass, active ? 'text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg-subtle')} aria-label={label}>
         {active && <motion.span layoutId="rail-active" className="absolute inset-0 rounded-full bg-surface-hover" transition={SPRING} />}
         <span className="relative z-10 grid size-[18px] shrink-0 place-items-center">
           <Icon size={18} />
@@ -76,7 +80,7 @@ function RailLink({ item, expanded, active }: { item: NavItem; expanded: boolean
         <AnimatePresence>
           {expanded && (
             <motion.span className="relative z-10 truncate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-              {item.label}
+              {label}
             </motion.span>
           )}
         </AnimatePresence>

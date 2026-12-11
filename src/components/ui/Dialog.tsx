@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -15,6 +16,7 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onClose, children, className, bare, align = 'center' }: DialogProps) {
+  const t = useT()
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -44,7 +46,7 @@ export function Dialog({ open, onClose, children, className, bare, align = 'cent
             transition={{ duration: 0.35, ease: EASE }}
           >
             {!bare && (
-              <button onClick={onClose} aria-label="Close" className="absolute top-5 right-5 grid size-8 place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+              <button onClick={onClose} aria-label={t('common.close')} className="absolute top-5 right-5 grid size-8 place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
                 <IconClose size={16} />
               </button>
             )}

@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useId, useMemo } from 'react'
 import { scaleLinear } from 'd3-scale'
@@ -37,6 +38,7 @@ export function Sparkline({ values, width = 96, height = 32, color = 'var(--char
  * would be if spread evenly over the month.
  */
 export function Meter({ ratio, pace, state, delay = 0, className }: { ratio: number; pace?: number; state: 'calm' | 'watch' | 'over'; delay?: number; className?: string }) {
+  const t = useT()
   const fill = state === 'over' ? 'var(--bt-expense)' : state === 'watch' ? 'var(--bt-warning)' : 'var(--bt-accent)'
   return (
     <div className={cn('relative h-1.5 w-full rounded-full bg-surface-hover', className)}>
@@ -54,7 +56,7 @@ export function Meter({ ratio, pace, state, delay = 0, className }: { ratio: num
           initial={{ opacity: 0, scaleY: 0 }}
           animate={{ opacity: 0.7, scaleY: 1 }}
           transition={{ delay: delay + 0.5, duration: 0.3 }}
-          title="Even pace for today"
+          title={t('chart.evenPace')}
         />
       )}
     </div>

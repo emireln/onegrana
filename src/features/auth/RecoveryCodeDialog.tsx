@@ -3,9 +3,11 @@ import { IconCheck, IconCopy, IconKey } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { useAuth } from '@/store/auth'
+import { useT } from '@/i18n'
 
 /** Shown once after sign-up: the only way back in if the password is lost. */
 export function RecoveryCodeDialog() {
+  const t = useT()
   const code = useAuth((s) => s.recoveryCode)
   const dismiss = useAuth((s) => s.dismissRecovery)
   const [copied, setCopied] = useState(false)
@@ -23,8 +25,8 @@ export function RecoveryCodeDialog() {
       <div className="mb-5 grid size-11 place-items-center rounded-full bg-accent-subtle text-accent-text">
         <IconKey size={20} />
       </div>
-      <h2 className="text-xl font-semibold tracking-tight text-fg">Save your recovery code</h2>
-      <p className="mt-1.5 text-sm text-fg-muted">The only way to reset your password. Shown once.</p>
+      <h2 className="text-xl font-semibold tracking-tight text-fg">{t('recovery.title')}</h2>
+      <p className="mt-1.5 text-sm text-fg-muted">{t('recovery.body')}</p>
       <button
         type="button"
         onClick={copy}
@@ -33,15 +35,15 @@ export function RecoveryCodeDialog() {
         <span className="font-mono text-lg tracking-[0.18em] text-fg">{code}</span>
         <span className="flex items-center gap-1.5 text-xs text-fg-muted group-hover:text-fg">
           {copied ? <IconCheck size={14} className="text-accent-text" /> : <IconCopy size={14} />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('common.copied') : t('common.copy')}
         </span>
       </button>
       <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm text-fg-subtle select-none">
         <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 cursor-pointer accent-[var(--bt-accent)]" />
-        I've saved it somewhere safe
+        {t('recovery.saved')}
       </label>
       <Button variant="primary" size="lg" className="mt-6 w-full" disabled={!saved} onClick={dismiss}>
-        Continue to Buckstree
+        {t('recovery.continue')}
       </Button>
     </Dialog>
   )

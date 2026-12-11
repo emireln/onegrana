@@ -1,3 +1,4 @@
+import { localizeSnapshot } from '@/lib/seed'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { aiApi, isTauri } from '@/lib/api'
@@ -8,9 +9,12 @@ import { providerById } from '@/lib/providers'
 import { useLedger } from './ledger'
 import { useSettings } from './settings'
 
+/** Label and detail are i18n keys (older chats stored plain English, shown as-is). */
 export interface Step {
   label: string
+  vars?: Record<string, number | string>
   detail?: string
+  detailVars?: Record<string, number | string>
 }
 
 export interface Message {
@@ -86,14 +90,14 @@ export const useChat = create<ChatState>()(
           set({ inflight: null })
         }
 
-        const idx = buildIndex(snapshot)
+        const idx = buildIndex(localizeSnapshot(snapshot, settings.locale))
         const ctx = buildContext(idx)
         await wait(260)
-        addStep({ label: `Read ${ctx.transactionCount} transactions`, detail: `${ctx.accountCount} accounts, 6 months of cash flow` })
+        addStep({ label: 'chat.step.read', vars: { count: ctx.transactionCount }, detail: 'chat.step.readDetail', detailVars: { count: ctx.accountCount } })
         await wait(260)
-        addStep({ label: 'Compared against your usual pace', detail: 'Month-to-date vs the previous 3 months' })
+        addStep({ label: 'chat.step.compare', detail: 'chat.step.compareDetail' })
         await wait(200)
-        addStep({ label: 'Writing the answer', detail: isTauri ? undefined : 'Demo mode · answered locally' })
+        addStep({ label: 'chat.step.write', detail: isTauri ? undefined : 'chat.step.demo' })
 
         let gotText = false
         const onDelta = (text: string) => {
@@ -131,7 +135,7 @@ export const useChat = create<ChatState>()(
         } catch (e) {
           finish({ status: 'error', error: String(e) })
         }
-        if (get().inflight === assistantId) finish({ status: gotText ? 'done' : 'error', error: gotText ? undefined : 'The provider closed the stream without a reply.' })
+        if (get().inflight === assistantId) finish({ status: gotText ? 'done' : 'error', error: gotText ? undefined : 'chat.err.noReply' })
       }
 
       return {

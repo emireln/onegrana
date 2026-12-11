@@ -74,15 +74,15 @@ pub struct Snapshot {
 /// Rejects transactions that would make balances drift.
 fn validate(t: &Transaction) -> AppResult<()> {
     if t.postings.len() < 2 {
-        return Err(AppError::msg("a transaction needs at least two postings"));
+        return Err(AppError::msg("ledger.err.postings"));
     }
     let sum: i64 = t.postings.iter().map(|p| p.amount).sum();
     if sum != 0 {
-        return Err(AppError::msg(format!("postings are unbalanced by {sum}")));
+        return Err(AppError::msg("ledger.err.unbalanced"));
     }
     for p in &t.postings {
         if p.account_id.is_some() == p.category_id.is_some() {
-            return Err(AppError::msg("each posting must target exactly one account or category"));
+            return Err(AppError::msg("ledger.err.target"));
         }
     }
     Ok(())

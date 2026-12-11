@@ -1,13 +1,11 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconCalendar, IconChevronLeft, IconChevronRight } from '@/components/icons'
-import { addDays, isoDay, parseDay } from '@/lib/format'
+import { addDays, capitalize, formatDate, isoDay, parseDay } from '@/lib/format'
 import { cn, EASE } from '@/lib/cn'
 import { FloatingPanel } from './floating'
 
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
-const monthTitle = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
-const fieldFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 
 interface DatePickerProps {
   value: string
@@ -19,7 +17,9 @@ interface DatePickerProps {
 }
 
 /** Field-style trigger + calendar popover. Week starts on Monday. */
-export function DatePicker({ value, onChange, label = 'Date', className, max }: DatePickerProps) {
+export function DatePicker({ value, onChange, label, className, max }: DatePickerProps) {
+  const t = useT()
+  const WEEKDAYS = t('date.weekdays').split(',')
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const selected = parseDay(value)
@@ -91,8 +91,8 @@ export function DatePicker({ value, onChange, label = 'Date', className, max }: 
         )}
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[11px] leading-tight text-fg-muted">{label}</span>
-          <span className="truncate text-sm text-fg">{value === todayIso ? 'Today' : fieldFormat.format(selected)}</span>
+          <span className="text-[11px] leading-tight text-fg-muted">{label ?? t('common.date')}</span>
+          <span className="truncate text-sm text-fg">{value === todayIso ? t('common.today') : capitalize(formatDate(selected, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))}</span>
         </span>
         <IconCalendar size={16} className="shrink-0 text-fg-muted" />
       </button>
@@ -100,7 +100,7 @@ export function DatePicker({ value, onChange, label = 'Date', className, max }: 
       <FloatingPanel open={open} onClose={() => setOpen(false)} anchor={trigger} align="end" role="dialog" className="w-[296px] p-3">
         <div onKeyDown={onKey}>
           <header className="flex items-center justify-between px-1 pb-2">
-            <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+            <button type="button" onClick={() => shift(-1)} aria-label={t('date.prevMonth')} className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
               <IconChevronLeft size={16} />
             </button>
             <AnimatePresence mode="popLayout" initial={false} custom={dir}>
@@ -113,17 +113,17 @@ export function DatePicker({ value, onChange, label = 'Date', className, max }: 
                 transition={{ duration: 0.22, ease: EASE }}
                 className="flex items-center gap-1 text-[13.5px] font-medium text-fg"
               >
-                {monthTitle.format(view)}
+                {capitalize(formatDate(view, { month: 'long', year: 'numeric' }))}
               </motion.span>
             </AnimatePresence>
-            <button type="button" onClick={() => shift(1)} aria-label="Next month" className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+            <button type="button" onClick={() => shift(1)} aria-label={t('date.nextMonth')} className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
               <IconChevronRight size={16} />
             </button>
           </header>
 
           <div className="grid grid-cols-7 pb-1">
-            {WEEKDAYS.map((d) => (
-              <span key={d} className="py-1 text-center font-mono text-[10px] tracking-wider text-fg-muted uppercase">
+            {WEEKDAYS.map((d, i) => (
+              <span key={i} className="py-1 text-center font-mono text-[10px] tracking-wider text-fg-muted uppercase">
                 {d}
               </span>
             ))}
@@ -171,8 +171,8 @@ export function DatePicker({ value, onChange, label = 'Date', className, max }: 
 
           <footer className="mt-2 flex gap-1.5 border-t border-line pt-2.5">
             {[
-              { label: 'Today', iso: todayIso },
-              { label: 'Yesterday', iso: isoDay(addDays(new Date(), -1)) },
+              { label: t('common.today'), iso: todayIso },
+              { label: t('common.yesterday'), iso: isoDay(addDays(new Date(), -1)) },
             ].map((q) => (
               <button
                 key={q.label}

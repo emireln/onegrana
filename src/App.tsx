@@ -28,6 +28,10 @@ function useTheme() {
     media.addEventListener('change', apply)
     return () => media.removeEventListener('change', apply)
   }, [theme])
+  const locale = useSettings((s) => s.locale)
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
   useEffect(() => {
     document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
   }, [reduced])

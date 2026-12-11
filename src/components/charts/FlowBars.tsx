@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { scaleBand, scaleLinear } from 'd3-scale'
@@ -10,6 +11,7 @@ const PAD = { top: 12, right: 4, bottom: 26, left: 4 }
 
 /** Paired income/spend bars per month; bars spring up from the baseline. */
 export function FlowBars({ data, height = 220 }: { data: MonthFlow[]; height?: number }) {
+  const t = useT()
   const [ref, { width }] = useSize()
   const [hover, setHover] = useState<number | null>(null)
 
@@ -85,10 +87,10 @@ export function FlowBars({ data, height = 220 }: { data: MonthFlow[]; height?: n
           >
             <div className="font-mono text-[10px] tracking-wider text-fg-muted uppercase">{formatMonth(active.month, 'long')}</div>
             <div className="mt-1.5 space-y-1 text-xs">
-              <Row label="In" value={active.income} swatch="var(--bt-accent)" />
-              <Row label="Out" value={active.expense} swatch="var(--bt-fg-subtle)" />
+              <Row label={t('common.in')} value={active.income} swatch="var(--bt-accent)" />
+              <Row label={t('common.out')} value={active.expense} swatch="var(--bt-fg-subtle)" />
               <div className="border-t border-line pt-1">
-                <Row label="Net" value={active.net} bold />
+                <Row label={t('common.net')} value={active.net} bold />
               </div>
             </div>
           </motion.div>

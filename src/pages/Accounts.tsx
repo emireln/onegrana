@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Page } from '@/components/layout/Page'
@@ -12,18 +13,19 @@ import { balanceSeries, netWorth, type LedgerIndex } from '@/lib/aggregates'
 import type { Account, AccountSubtype } from '@/lib/types'
 import { cn, EASE } from '@/lib/cn'
 
-const SUBTYPE: Record<AccountSubtype, { icon: Icon; label: string }> = {
-  checking: { icon: IconBank, label: 'Checking' },
-  savings: { icon: IconVault, label: 'Savings' },
-  investment: { icon: IconChart, label: 'Investments' },
-  cash: { icon: IconCash, label: 'Cash' },
-  credit: { icon: IconCard, label: 'Credit card' },
-  loan: { icon: IconLoan, label: 'Loan' },
+const SUBTYPE: Record<AccountSubtype, Icon> = {
+  checking: IconBank,
+  savings: IconVault,
+  investment: IconChart,
+  cash: IconCash,
+  credit: IconCard,
+  loan: IconLoan,
 }
 
 type Scope = 'all' | 'asset' | 'liability'
 
 export function AccountsPage() {
+  const t = useT()
   const idx = useLedgerIndex()!
   const [scope, setScope] = useState<Scope>('all')
 
@@ -35,21 +37,21 @@ export function AccountsPage() {
   const sum = (list: Account[]) => list.reduce((s, a) => s + (idx.balances.get(a.id) ?? 0), 0)
 
   return (
-    <Page eyebrow={`${accounts.length} accounts`} title="Accounts">
+    <Page eyebrow={t('accounts.count', { count: accounts.length })} title={t('nav.accounts')}>
       <Card className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="flex gap-10">
-            <Figure label="Net worth" cents={netWorth(idx)} big />
-            <Figure label="Assets" cents={sum(assets)} />
-            <Figure label="Debts" cents={-sum(liabilities)} />
+            <Figure label={t('common.netWorth')} cents={netWorth(idx)} big />
+            <Figure label={t('common.assets')} cents={sum(assets)} />
+            <Figure label={t('common.debts')} cents={-sum(liabilities)} />
           </div>
           <Segmented
             value={scope}
             onChange={setScope}
             options={[
-              { value: 'all', label: 'Net worth' },
-              { value: 'asset', label: 'Assets' },
-              { value: 'liability', label: 'Debts' },
+              { value: 'all', label: t('common.netWorth') },
+              { value: 'asset', label: t('common.assets') },
+              { value: 'liability', label: t('common.debts') },
             ]}
           />
         </div>
@@ -59,8 +61,8 @@ export function AccountsPage() {
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Group idx={idx} title="Assets" total={sum(assets)} accounts={assets} offset={0} />
-        <Group idx={idx} title="Liabilities" total={sum(liabilities)} accounts={liabilities} offset={assets.length} />
+        <Group idx={idx} title={t('common.assets')} total={sum(assets)} accounts={assets} offset={0} />
+        <Group idx={idx} title={t('common.liabilities')} total={sum(liabilities)} accounts={liabilities} offset={assets.length} />
       </div>
     </Page>
   )
@@ -83,7 +85,9 @@ function Group({ idx, title, total, accounts, offset }: { idx: LedgerIndex; titl
   }
 
 function AccountRow({ idx, account, index }: { idx: LedgerIndex; account: Account; index: number }) {
-    const { icon: Glyph, label } = SUBTYPE[account.subtype]
+    const t = useT()
+    const Glyph = SUBTYPE[account.subtype]
+    const label = t(`subtype.${account.subtype}`)
     const balance = idx.balances.get(account.id) ?? 0
     const trend = balanceSeries(idx, 90, [account.id]).filter((_, i) => i % 3 === 0).map((p) => p.value)
     const up = trend[trend.length - 1] >= trend[0]

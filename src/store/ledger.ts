@@ -3,6 +3,8 @@ import { useMemo } from 'react'
 import { ledgerApi } from '@/lib/api'
 import { buildIndex, type LedgerIndex } from '@/lib/aggregates'
 import type { Snapshot, Transaction } from '@/lib/types'
+import { localizeSnapshot } from '@/lib/seed'
+import { useSettings } from './settings'
 
 interface LedgerState {
   snapshot: Snapshot | null
@@ -49,5 +51,6 @@ export const useLedger = create<LedgerState>((set, get) => ({
 /** Memoised read model; recomputed only when the snapshot changes. */
 export function useLedgerIndex(): LedgerIndex | null {
   const snapshot = useLedger((s) => s.snapshot)
-  return useMemo(() => (snapshot ? buildIndex(snapshot) : null), [snapshot])
+  const locale = useSettings((s) => s.locale)
+  return useMemo(() => (snapshot ? buildIndex(localizeSnapshot(snapshot, locale)) : null), [snapshot, locale])
 }

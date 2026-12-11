@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +16,7 @@ import { cn, EASE } from '@/lib/cn'
 type Test = { state: 'idle' } | { state: 'running' } | { state: 'ok'; ms: number; reply: string } | { state: 'fail'; message: string }
 
 export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Provider; hasKey: boolean; onKeyChange: () => void }) {
+  const t = useT()
   const activeProvider = useSettings((s) => s.provider)
   const model = useSettings((s) => s.models[provider.id] ?? provider.models[0])
   const baseUrl = useSettings((s) => s.baseUrls[provider.id] ?? '')
@@ -46,10 +48,10 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
     try {
       await secretsApi.save(provider.id, key)
       setKey('')
-      setMessage(isTauri ? 'Saved to your system keychain.' : 'Preview only: keys are never stored in the browser build.')
+      setMessage(isTauri ? t('provider.savedKeychain') : t('provider.previewOnly'))
       onKeyChange()
     } catch (e) {
-      setMessage(String(e))
+      setMessage(t.msg(String(e)))
     } finally {
       setSaving(false)
     }
@@ -60,9 +62,9 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
     try {
       const list = await aiApi.listModels(provider.id, provider.wire, url, provider.requiresKey)
       if (list.length) setModels(Array.from(new Set([...provider.models, ...list])))
-      setMessage(`Found ${list.length} models.`)
+      setMessage(t('provider.found', { count: list.length }))
     } catch (e) {
-      setMessage(String(e))
+      setMessage(t.msg(String(e)))
     } finally {
       setFetching(false)
     }
@@ -81,10 +83,10 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
           if (e.type === 'error') failure = e.message
         },
       )
-      if (failure) return setTest({ state: 'fail', message: failure })
-      setTest(reply ? { state: 'ok', ms: Math.round(performance.now() - started), reply: reply.trim().slice(0, 40) } : { state: 'fail', message: 'Connected, but the model returned no text.' })
+      if (failure) return setTest({ state: 'fail', message: t.msg(failure) })
+      setTest(reply ? { state: 'ok', ms: Math.round(performance.now() - started), reply: reply.trim().slice(0, 40) } : { state: 'fail', message: t('provider.noText') })
     } catch (e) {
-      setTest({ state: 'fail', message: e instanceof Error ? e.message : String(e) })
+      setTest({ state: 'fail', message: t.msg(e instanceof Error ? e.message : String(e)) })
     }
   }
 
@@ -95,14 +97,14 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-semibold tracking-tight text-fg">{provider.name}</h2>
-            {ready ? <Badge tone="accent">{provider.requiresKey ? 'Key saved' : 'Local'}</Badge> : <Badge>No key</Badge>}
-            {activeProvider === provider.id && <Badge>Default</Badge>}
+            {ready ? <Badge tone="accent">{provider.requiresKey ? t('provider.keySaved') : t('provider.local')}</Badge> : <Badge>{t('provider.noKey')}</Badge>}
+            {activeProvider === provider.id && <Badge>{t('provider.default')}</Badge>}
           </div>
-          <p className="mt-0.5 text-sm text-fg-muted">{provider.company}</p>
+          <p className="mt-0.5 text-sm text-fg-muted">{provider.company === 'Local' ? t('provider.local') : provider.company}</p>
         </div>
         {activeProvider !== provider.id && (
           <Button variant="outline" size="sm" onClick={() => set({ provider: provider.id })}>
-            Make default
+            {t('provider.makeDefault')}
           </Button>
         )}
       </header>
@@ -112,7 +114,7 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
           <div className="flex items-end gap-2">
             <Field
               className="flex-1"
-              label={hasKey ? 'Replace API key' : 'API key'}
+              label={hasKey ? t('provider.replaceKey') : t('provider.apiKey')}
               type="password"
               autoComplete="off"
               spellCheck={false}
@@ -122,7 +124,7 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
               onKeyDown={(e) => e.key === 'Enter' && void save()}
             />
             <Button size="lg" className="h-[52px]" disabled={!key.trim() || saving} onClick={() => void save()}>
-              <IconKey size={16} /> Save
+              <IconKey size={16} /> {t('common.save')}
             </Button>
           </div>
           <div className="flex items-center justify-end gap-4 text-xs text-fg-muted">
@@ -132,15 +134,15 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
                   className="cursor-pointer hover:text-expense"
                   onClick={async () => {
                     await secretsApi.remove(provider.id)
-                    setMessage('Key removed.')
+                    setMessage(t('provider.keyRemoved'))
                     onKeyChange()
                   }}
                 >
-                  Remove key
+                  {t('provider.removeKey')}
                 </button>
               )}
               <button className="flex cursor-pointer items-center gap-1 hover:text-fg" onClick={() => void openExternal(provider.keyUrl)}>
-                Get a key <IconExternal size={12} />
+                {t('provider.getKey')} <IconExternal size={12} />
               </button>
             </span>
           </div>
@@ -148,11 +150,11 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
       )}
 
       <section className="grid grid-cols-2 gap-3">
-        <Select label="Model" mono value={model} onChange={(m) => setModel(provider.id, m)} options={Array.from(new Set([model, ...models])).map((m) => ({ value: m, label: m }))} />
-        <Field label="Base URL" value={baseUrl} placeholder={provider.baseUrl} onChange={(e) => setBaseUrl(provider.id, e.target.value)} />
+        <Select label={t('provider.model')} mono value={model} onChange={(m) => setModel(provider.id, m)} options={Array.from(new Set([model, ...models])).map((m) => ({ value: m, label: m }))} />
+        <Field label={t('provider.baseUrl')} value={baseUrl} placeholder={provider.baseUrl} onChange={(e) => setBaseUrl(provider.id, e.target.value)} />
         <Field
           className="col-span-2"
-          label="Custom model id"
+          label={t('provider.customModel')}
           value={custom}
           spellCheck={false}
           onChange={(e) => setCustom(e.target.value)}
@@ -169,21 +171,21 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
 
       <section className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" disabled={!isTauri || !ready || fetching} onClick={() => void fetchModels()}>
-          <IconRetry size={14} className={cn(fetching && 'animate-spin')} /> Sync model list
+          <IconRetry size={14} className={cn(fetching && 'animate-spin')} /> {t('provider.sync')}
         </Button>
         <Button variant="secondary" size="sm" disabled={!isTauri || !ready || test.state === 'running'} onClick={() => void runTest()}>
-          Test connection
+          {t('provider.test')}
         </Button>
         <AnimatePresence mode="wait">
           <motion.span key={test.state} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-xs">
             {test.state === 'running' && (
               <>
-                <Matrix /> <span className="shimmer-text">Calling {provider.name}…</span>
+                <Matrix /> <span className="shimmer-text">{t('provider.calling', { name: provider.name })}</span>
               </>
             )}
             {test.state === 'ok' && (
               <span className="flex items-center gap-1.5 text-accent-text">
-                <IconCheck size={14} /> Replied “{test.reply}” in {test.ms} ms
+                <IconCheck size={14} /> {t('provider.replied', { reply: test.reply, ms: test.ms })}
               </span>
             )}
             {test.state === 'fail' && <span className="text-expense">{test.message}</span>}

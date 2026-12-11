@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -10,6 +11,7 @@ import { useChat } from '@/store/chat'
 import { cn } from '@/lib/cn'
 
 export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keyStatus: Record<string, boolean> }) {
+  const t = useT()
   const draft = useChat((s) => s.draft)
   const setDraft = useChat((s) => s.setDraft)
   const send = useChat((s) => s.send)
@@ -44,7 +46,7 @@ export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keySta
             if (canSend) void send(draft)
           }
         }}
-        placeholder="Ask about your spending, budgets, subscriptions…"
+        placeholder={t('composer.placeholder')}
         className="block max-h-[220px] w-full resize-none bg-transparent px-4 pt-3 pb-2 text-[15px] leading-relaxed text-fg outline-none placeholder:text-fg-disabled"
       />
       <div className="flex items-center justify-between gap-2 px-1 pb-0.5">
@@ -56,7 +58,7 @@ export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keySta
             animate={{ scale: 1, opacity: 1 }}
             whileTap={{ scale: 0.92 }}
             onClick={stop}
-            aria-label="Stop generating"
+            aria-label={t('composer.stop')}
             className="grid size-9 cursor-pointer place-items-center rounded-full bg-primary text-primary-fg"
           >
             <IconStop size={14} />
@@ -69,7 +71,7 @@ export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keySta
             whileTap={{ scale: 0.92 }}
             disabled={!canSend}
             onClick={() => void send(draft)}
-            aria-label="Send"
+            aria-label={t('composer.send')}
             className={cn('grid size-9 cursor-pointer place-items-center rounded-full transition-colors', canSend ? 'bg-primary text-primary-fg' : 'bg-surface-pressed text-fg-disabled')}
           >
             <IconArrowUp size={17} strokeWidth={2} />
@@ -81,6 +83,7 @@ export function Composer({ autoFocus, keyStatus }: { autoFocus?: boolean; keySta
 }
 
 function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const providerId = useSettings((s) => s.provider)
   const models = useSettings((s) => s.models)
@@ -120,14 +123,14 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
             >
               <ProviderLogo provider={p} size={24} />
               <span className="flex-1 truncate">{p.name}</span>
-              {(keyStatus[p.id] || !p.requiresKey) && <span className="size-1.5 rounded-full bg-accent" title="Key saved" />}
+              {(keyStatus[p.id] || !p.requiresKey) && <span className="size-1.5 rounded-full bg-accent" title={t('provider.keySaved')} />}
             </button>
           </li>
         ))}
       </ul>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="px-2 pt-1.5 pb-1">
-          <div className="label-caps">{browsing.company}</div>
+          <div className="label-caps">{browsing.company === 'Local' ? t('provider.local') : browsing.company}</div>
         </div>
         <ul>
           {Array.from(new Set([models[browsing.id], ...browsing.models].filter(Boolean))).map((m) => {
@@ -151,7 +154,7 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
         </ul>
         {!keyStatus[browsing.id] && browsing.requiresKey && (
           <Link to="/settings" onClick={() => setOpen(false)} className="mx-2 mt-2 block rounded-xl border border-dashed border-line-strong px-3 py-2 text-xs text-fg-muted hover:text-fg">
-            Add your {browsing.name} key in Settings →
+            {t('composer.addKey', { name: browsing.name })}
           </Link>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { memo, useState } from 'react'
 import Markdown from 'react-markdown'
@@ -34,6 +35,7 @@ const Markdownish = memo(function Markdownish({ text }: { text: string }) {
 })
 
 export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boolean; onRetry: () => void }) {
+  const t = useT()
   const provider = providerById(m.provider ?? 'openai')
   const working = m.status === 'thinking' || m.status === 'streaming'
   const [stepsOpen, setStepsOpen] = useState(false)
@@ -48,12 +50,12 @@ export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boole
         {m.status === 'thinking' ? (
           <span className="flex items-center gap-2">
             <Matrix />
-            <span className="shimmer-text text-[13px] font-medium">Thinking</span>
+            <span className="shimmer-text text-[13px] font-medium">{t('msg.thinking')}</span>
           </span>
         ) : (
           (m.steps?.length ?? 0) > 0 && (
             <button onClick={() => setStepsOpen(!stepsOpen)} className="flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg-subtle">
-              {m.steps!.length} steps{m.durationMs ? ` · ${(m.durationMs / 1000).toFixed(1)}s` : ''}
+              {t('msg.steps', { count: m.steps!.length })}{m.durationMs ? ` · ${(m.durationMs / 1000).toFixed(1)}s` : ''}
               <IconChevronDown size={12} className={cn('transition-transform', stepsOpen && 'rotate-180')} />
             </button>
           )
@@ -68,8 +70,8 @@ export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boole
                 <span className="absolute top-[11px] -left-[25px] grid size-[9px] place-items-center rounded-full bg-canvas">
                   <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} className="size-[7px] rotate-45 rounded-[1px] bg-accent" />
                 </span>
-                <div className="text-[13px] text-fg-subtle">{s.label}</div>
-                {s.detail && <div className="text-xs text-fg-muted">{s.detail}</div>}
+                <div className="text-[13px] text-fg-subtle">{t.msg(s.label, s.vars)}</div>
+                {s.detail && <div className="text-xs text-fg-muted">{t.msg(s.detail, s.detailVars)}</div>}
               </motion.li>
             ))}
           </motion.ol>
@@ -86,25 +88,25 @@ export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boole
         <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-1 flex items-start gap-3 rounded-[16px] border border-expense/25 bg-expense/8 px-4 py-3 text-[13px]">
           <IconInfo size={16} className="mt-0.5 shrink-0 text-expense" />
           <div className="min-w-0 flex-1">
-            <div className="font-medium text-fg">{MASCOT_NAME} couldn't reach {provider.name}</div>
-            <div className="mt-0.5 break-words text-fg-muted">{m.error}</div>
+            <div className="font-medium text-fg">{t('msg.cantReach', { name: MASCOT_NAME, provider: provider.name })}</div>
+            <div className="mt-0.5 break-words text-fg-muted">{t.msg(m.error ?? '')}</div>
             <div className="mt-2 flex gap-3">
               <button onClick={onRetry} className="cursor-pointer text-fg underline-offset-4 hover:underline">
-                Try again
+                {t('msg.retry')}
               </button>
               <Link to="/settings" className="text-fg-muted underline-offset-4 hover:text-fg hover:underline">
-                Check provider settings
+                {t('msg.checkSettings')}
               </Link>
             </div>
           </div>
         </motion.div>
       )}
 
-      {m.status === 'stopped' && <div className="mt-2 font-mono text-[11px] text-fg-muted">Stopped</div>}
+      {m.status === 'stopped' && <div className="mt-2 font-mono text-[11px] text-fg-muted">{t('msg.stopped')}</div>}
 
       {!working && m.status !== 'error' && m.content && (
         <div className={cn('mt-2 -ml-1.5 flex gap-0.5 transition-opacity', last ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')}>
-          <Tooltip label={copied ? 'Copied' : 'Copy'} side="bottom">
+          <Tooltip label={copied ? t('common.copied') : t('common.copy')} side="bottom">
             <button
               onClick={() => {
                 void navigator.clipboard.writeText(m.content)
@@ -112,14 +114,14 @@ export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boole
                 setTimeout(() => setCopied(false), 1400)
               }}
               className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-              aria-label="Copy answer"
+              aria-label={t('msg.copyAnswer')}
             >
               {copied ? <IconCheck size={15} /> : <IconCopy size={15} />}
             </button>
           </Tooltip>
           {last && (
-            <Tooltip label="Regenerate" side="bottom">
-              <button onClick={onRetry} className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg" aria-label="Regenerate answer">
+            <Tooltip label={t('msg.regenerate')} side="bottom">
+              <button onClick={onRetry} className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg" aria-label={t('msg.regenerateAnswer')}>
                 <IconRetry size={15} />
               </button>
             </Tooltip>

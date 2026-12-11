@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { IconCheck, IconChevronDown, IconSearch } from '@/components/icons'
@@ -31,7 +32,8 @@ interface SelectProps<T extends string> {
  * Listbox that matches the app (glass panel, spring highlight) instead of
  * the OS dropdown. Opens wherever there's room and never leaves the window.
  */
-export function Select<T extends string>({ value, onChange, options, label, variant = 'field', placeholder = 'Select…', className, searchable, mono }: SelectProps<T>) {
+export function Select<T extends string>({ value, onChange, options, label, variant = 'field', placeholder, className, searchable, mono }: SelectProps<T>) {
+  const t = useT()
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -123,7 +125,7 @@ export function Select<T extends string>({ value, onChange, options, label, vari
         {selected?.icon && <span className="grid shrink-0 place-items-center">{selected.icon}</span>}
         <span className="flex min-w-0 flex-1 flex-col">
           {variant === 'field' && label && <span className="text-[11px] leading-tight text-fg-muted">{label}</span>}
-          <span className={cn('truncate text-fg', variant === 'field' ? 'text-sm' : '', mono && 'font-mono text-[12.5px]', !selected && 'text-fg-disabled')}>{selected?.label ?? placeholder}</span>
+          <span className={cn('truncate text-fg', variant === 'field' ? 'text-sm' : '', mono && 'font-mono text-[12.5px]', !selected && 'text-fg-disabled')}>{selected?.label ?? placeholder ?? t('common.select')}</span>
         </span>
         <IconChevronDown size={15} className={cn('shrink-0 text-fg-muted transition-transform duration-200', open && 'rotate-180')} />
       </button>
@@ -140,7 +142,7 @@ export function Select<T extends string>({ value, onChange, options, label, vari
                 setActive(0)
               }}
               onKeyDown={onKey}
-              placeholder="Filter…"
+              placeholder={t('common.filter')}
               className="h-10 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-fg-disabled"
             />
           </label>
@@ -171,7 +173,7 @@ export function Select<T extends string>({ value, onChange, options, label, vari
               </div>
             )
           })}
-          {!filtered.length && <div className="px-3 py-4 text-center text-xs text-fg-muted">No matches</div>}
+          {!filtered.length && <div className="px-3 py-4 text-center text-xs text-fg-muted">{t('common.noMatches')}</div>}
         </div>
       </FloatingPanel>
     </>

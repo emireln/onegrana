@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
@@ -7,18 +8,19 @@ import { DatePicker } from '@/components/ui/DatePicker'
 import { CategoryMark, Segmented } from '@/components/ui/Controls'
 import { catColor } from '@/lib/aggregates'
 import { Button } from '@/components/ui/Button'
-import { useLedger } from '@/store/ledger'
+import { useLedger, useLedgerIndex } from '@/store/ledger'
 import { useUi } from '@/store/ui'
 import { useSettings } from '@/store/settings'
-import { isoDay, uid } from '@/lib/format'
+import { currencySymbol, isoDay, parseAmount, uid } from '@/lib/format'
 import type { Transaction } from '@/lib/types'
 
 type Kind = 'expense' | 'income' | 'transfer'
 
 export function NewTransactionDialog() {
+  const t = useT()
   const open = useUi((s) => s.newTransaction)
   const setOpen = useUi((s) => s.setNewTransaction)
-  const snapshot = useLedger((s) => s.snapshot)
+  const snapshot = useLedgerIndex()?.snap ?? null
   const upsert = useLedger((s) => s.upsert)
   const currency = useSettings((s) => s.currency)
 
@@ -51,8 +53,8 @@ export function NewTransactionDialog() {
   }, [snapshot, kind])
 
   const accountOptions = useMemo(
-    () => accounts.map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined, group: a.kind === 'asset' ? 'Assets' : 'Liabilities' })),
-    [accounts],
+    () => accounts.map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined, group: a.kind === 'asset' ? t('common.assets') : t('common.liabilities') })),
+    [accounts, t],
   )
   const categoryOptions = useMemo(() => {
     const cats = snapshot?.categories ?? []
@@ -74,17 +76,17 @@ export function NewTransactionDialog() {
   }, [kind, account, accounts])
 
   const submit = async () => {
-    const cents = Math.round(parseFloat(amount.replace(/,/g, '')) * 100)
-    if (!cents || cents <= 0) return fail('Enter an amount above zero')
-    if (!payee.trim() && kind !== 'transfer') return fail('Who was it with?')
-    if (!target || target === account) return fail(kind === 'transfer' ? 'Pick two different accounts' : 'Pick a category')
+    const cents = Math.round(parseAmount(amount) * 100)
+    if (!cents || cents <= 0) return fail(t('newTxn.errAmount'))
+    if (!payee.trim() && kind !== 'transfer') return fail(t('newTxn.errPayee'))
+    if (!target || target === account) return fail(kind === 'transfer' ? t('newTxn.errAccounts') : t('newTxn.errCategory'))
     const id = uid('txn-')
     const isAcc = (x: string) => x.startsWith('acc-') || accounts.some((a) => a.id === x)
     const [from, to] = kind === 'income' ? [target, account] : [account, target]
-    const t: Transaction = {
+    const txn: Transaction = {
       id,
       date,
-      payee: payee.trim() || 'Transfer',
+      payee: payee.trim() || t('common.transfer'),
       rawPayee: null,
       memo: memo.trim() || null,
       status: 'cleared',
@@ -95,10 +97,10 @@ export function NewTransactionDialog() {
       ],
     }
     try {
-      await upsert(t)
+      await upsert(txn)
       setOpen(false)
     } catch (e) {
-      fail(String(e))
+      fail(t.msg(String(e)))
     }
   }
 
@@ -115,45 +117,45 @@ export function NewTransactionDialog() {
           void submit()
         }}
       >
-        <div className="label-caps">New transaction</div>
+        <div className="label-caps">{t('newTxn.title')}</div>
         <Segmented
           className="mt-4"
           size="md"
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'expense', label: 'Expense' },
-            { value: 'income', label: 'Income' },
-            { value: 'transfer', label: 'Transfer' },
+            { value: 'expense', label: t('common.expense') },
+            { value: 'income', label: t('common.income') },
+            { value: 'transfer', label: t('common.transfer') },
           ]}
         />
 
         <motion.div key={shake} animate={shake ? { x: [0, -8, 7, -5, 3, 0] } : {}} transition={{ duration: 0.4 }} className="mt-6 flex items-baseline gap-2 border-b border-line pb-3">
-          <span className="text-2xl text-fg-muted">{new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value}</span>
+          <span className="text-2xl text-fg-muted">{currencySymbol(currency)}</span>
           <input
             ref={amountRef}
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))}
-            placeholder="0.00"
+            placeholder={t.locale === 'pt-BR' ? '0,00' : '0.00'}
             className="tnum w-full bg-transparent text-[40px] leading-none font-semibold tracking-tight text-fg outline-none placeholder:text-fg-disabled"
           />
         </motion.div>
 
         <div className="mt-5 grid gap-3">
-          <Field label={kind === 'income' ? 'From (payer)' : kind === 'transfer' ? 'Description (optional)' : 'Payee'} value={payee} onChange={(e) => setPayee(e.target.value)} />
+          <Field label={kind === 'income' ? t('newTxn.payer') : kind === 'transfer' ? t('newTxn.description') : t('newTxn.payee')} value={payee} onChange={(e) => setPayee(e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
-            <Select label={kind === 'income' ? 'Into account' : 'From account'} value={account} onChange={setAccount} options={accountOptions} />
+            <Select label={kind === 'income' ? t('newTxn.intoAccount') : t('newTxn.fromAccount')} value={account} onChange={setAccount} options={accountOptions} />
             <Select
-              label={kind === 'transfer' ? 'To account' : 'Category'}
+              label={kind === 'transfer' ? t('newTxn.toAccount') : t('newTxn.category')}
               value={target}
               onChange={setTarget}
               options={kind === 'transfer' ? accountOptions.filter((a) => a.value !== account) : categoryOptions}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <DatePicker label="Date" value={date} onChange={setDate} />
-            <Field label="Memo" value={memo} onChange={(e) => setMemo(e.target.value)} />
+            <DatePicker label={t('common.date')} value={date} onChange={setDate} />
+            <Field label={t('newTxn.memo')} value={memo} onChange={(e) => setMemo(e.target.value)} />
           </div>
         </div>
 
@@ -167,10 +169,10 @@ export function NewTransactionDialog() {
 
         <div className="mt-7 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" variant="primary">
-            Save transaction
+            {t('newTxn.submit')}
           </Button>
         </div>
       </form>

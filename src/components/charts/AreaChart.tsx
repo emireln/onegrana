@@ -3,7 +3,7 @@ import { useId, useMemo, useState } from 'react'
 import { bisector, extent } from 'd3-array'
 import { scaleLinear, scaleTime } from 'd3-scale'
 import { area, curveMonotoneX, line } from 'd3-shape'
-import { formatDay, formatMoney, parseDay } from '@/lib/format'
+import { formatDay, formatMoney, parseDay, formatDate } from '@/lib/format'
 import { EASE } from '@/lib/cn'
 import { useSize } from './useSize'
 
@@ -28,6 +28,12 @@ const PAD = { top: 16, right: 56, bottom: 26, left: 4 }
  * Line draws itself left→right, the area fades up behind it, and a crosshair
  * + tooltip glide between points on hover.
  */
+/** Short axis dates; Portuguese abbreviations lose their trailing dot ("12 de dez." → "12 dez"). */
+function tickLabel(d: Date, monthOnly: boolean) {
+  const text = formatDate(d, monthOnly ? { month: 'short' } : { month: 'short', day: 'numeric' })
+  return text.replace(/\. de /g, ' ').replace(/ de /g, ' ').replace(/\.$/, '')
+}
+
 export function AreaChart({ data, height = 240, color = 'var(--chart-accent)', animationKey, showGrid = true, valueLabel = (v) => formatMoney(v, { compact: true }) }: AreaChartProps) {
   const [ref, { width }] = useSize()
   const gid = useId().replace(/:/g, '')
@@ -43,7 +49,7 @@ export function AreaChart({ data, height = 240, color = 'var(--chart-accent)', a
     const pts = data.map((d, i) => ({ x: x(dates[i]), y: y(d.value), d }))
     const lineD = line<(typeof pts)[number]>().x((p) => p.x).y((p) => p.y).curve(curveMonotoneX)(pts) ?? ''
     const areaD = area<(typeof pts)[number]>().x((p) => p.x).y0(height - PAD.bottom).y1((p) => p.y).curve(curveMonotoneX)(pts) ?? ''
-    const ticksX = x.ticks(Math.max(2, Math.floor(width / 120))).map((t) => ({ x: x(t), label: new Intl.DateTimeFormat('en-US', { month: 'short', day: data.length > 120 ? undefined : 'numeric' }).format(t) }))
+    const ticksX = x.ticks(Math.max(2, Math.floor(width / 120))).map((t) => ({ x: x(t), label: tickLabel(t, data.length > 120) }))
     return { pts, lineD, areaD, ticksY: y.ticks(4).map((v) => ({ y: y(v), v })), ticksX }
   }, [width, height, data])
 

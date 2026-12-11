@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Page } from '@/components/layout/Page'
@@ -17,6 +18,7 @@ type Filter = 'all' | Exclude<TxnKind, 'adjustment'>
 const PAGE = 120
 
 export function TransactionsPage() {
+  const t = useT()
   const idx = useLedgerIndex()!
   const remove = useLedger((s) => s.remove)
   const setNewTxn = useUi((s) => s.setNewTransaction)
@@ -66,20 +68,20 @@ export function TransactionsPage() {
   let row = 0
   return (
     <Page
-      eyebrow={`${filtered.length.toLocaleString()} of ${views.length.toLocaleString()} transactions`}
-      title="Transactions"
+      eyebrow={t('txn.count', { shown: filtered.length, count: views.length })}
+      title={t('nav.transactions')}
       actions={
         <Button size="sm" onClick={() => setNewTxn(true)}>
-          <IconPlus size={15} /> New
+          <IconPlus size={15} /> {t('txn.new')}
         </Button>
       }
     >
       <div className="sticky top-[92px] z-[5] -mx-2 mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-canvas/80 px-2 py-2 backdrop-blur-xl">
         <label className="flex h-9 min-w-64 flex-1 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm transition-colors focus-within:border-line-strong">
           <IconSearch size={15} className="text-fg-muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search payee, category, memo, tag…" className="h-full flex-1 bg-transparent text-fg outline-none placeholder:text-fg-disabled" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('txn.searchPlaceholder')} className="h-full flex-1 bg-transparent text-fg outline-none placeholder:text-fg-disabled" />
           {query && (
-            <button onClick={() => setQuery('')} className="text-fg-muted hover:text-fg" aria-label="Clear search">
+            <button onClick={() => setQuery('')} className="text-fg-muted hover:text-fg" aria-label={t('txn.clearSearch')}>
               <IconClose size={14} />
             </button>
           )}
@@ -89,10 +91,10 @@ export function TransactionsPage() {
           onChange={setFilter}
           size="md"
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'expense', label: 'Spending' },
-            { value: 'income', label: 'Income' },
-            { value: 'transfer', label: 'Transfers' },
+            { value: 'all', label: t('common.all') },
+            { value: 'expense', label: t('common.spending') },
+            { value: 'income', label: t('common.income') },
+            { value: 'transfer', label: t('common.transfers') },
           ]}
         />
         <Select
@@ -100,14 +102,14 @@ export function TransactionsPage() {
           value={account}
           onChange={setAccount}
           className="min-w-44"
-          options={[{ value: 'all', label: 'All accounts' }, ...idx.snap.accounts.map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined }))]}
+          options={[{ value: 'all', label: t('txn.allAccounts') }, ...idx.snap.accounts.map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined }))]}
         />
         <div className="ml-auto flex items-center gap-4 pr-2 text-xs text-fg-muted">
           <span>
-            In <span className="money tnum text-accent-text">{formatMoney(totals.inflow, { decimals: false })}</span>
+            {t('common.in')} <span className="money tnum text-accent-text">{formatMoney(totals.inflow, { decimals: false })}</span>
           </span>
           <span>
-            Out <span className="money tnum text-fg">{formatMoney(totals.outflow, { decimals: false })}</span>
+            {t('common.out')} <span className="money tnum text-fg">{formatMoney(totals.outflow, { decimals: false })}</span>
           </span>
         </div>
       </div>
@@ -130,7 +132,7 @@ export function TransactionsPage() {
                       trailing={
                         <button
                           onClick={() => void remove(v.t.id)}
-                          aria-label={`Delete ${v.t.payee}`}
+                          aria-label={t('txn.delete', { payee: v.t.payee })}
                           className="grid size-7 place-items-center rounded-full text-fg-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-pressed hover:text-expense"
                         >
                           <IconTrash size={14} />
@@ -146,11 +148,11 @@ export function TransactionsPage() {
         {filtered.length > limit && (
           <div className="flex justify-center pt-2">
             <Button variant="outline" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
-              Show more
+              {t('txn.showMore')}
             </Button>
           </div>
         )}
-        {!filtered.length && <p className="py-16 text-center text-sm text-fg-muted">Nothing matches those filters.</p>}
+        {!filtered.length && <p className="py-16 text-center text-sm text-fg-muted">{t('txn.empty')}</p>}
       </div>
     </Page>
   )
