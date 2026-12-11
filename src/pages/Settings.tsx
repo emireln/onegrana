@@ -1,3 +1,5 @@
+import { useOnboarding } from '@/store/onboarding'
+import { CURRENCIES } from '@/lib/currencies'
 import { useT } from '@/i18n'
 import { useAuth } from '@/store/auth'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
@@ -18,14 +20,12 @@ import { useSettings, type Theme } from '@/store/settings'
 import { useLedger } from '@/store/ledger'
 import { cn, SPRING } from '@/lib/cn'
 
-const CURRENCIES = ['USD', 'BRL', 'EUR', 'GBP', 'CAD', 'JPY', 'AUD', 'CHF'] as const
 
 export function SettingsPage() {
   const t = useT()
   const setLocale = useAuth((x) => x.setLocale)
   const s = useSettings()
   const snapshot = useLedger((x) => x.snapshot)
-  const resetDemo = useLedger((x) => x.resetDemo)
   const [selected, setSelected] = useState(s.provider)
   const [keys, setKeys] = useState<Record<string, boolean>>({})
 
@@ -108,20 +108,20 @@ export function SettingsPage() {
 
           <Card index={2}>
             <CardHeader label={t('settings.data')} />
+            <Row title={t('settings.tour')}>
+              <Button variant="outline" size="sm" onClick={() => useOnboarding.getState().start('setup')}>
+                {t('settings.startTour')}
+              </Button>
+            </Row>
             <Row title={t('settings.export')}>
               <Button variant="outline" size="sm" onClick={exportJson}>
                 {t('settings.export')}
               </Button>
             </Row>
-            <Row title={t('settings.demo')}>
-              <Button variant="danger" size="sm" onClick={() => void resetDemo()}>
-                {t('settings.reset')}
-              </Button>
-            </Row>
             <div className="mt-4 flex items-center gap-3 rounded-[16px] border border-line-muted bg-canvas/60 p-4">
               <LogoMark size={36} className="text-fg" />
               <div className="text-xs text-fg-muted">
-                <div className="flex items-baseline gap-2 text-fg"><Wordmark className="text-[15px]" /><span className="font-mono text-[11px] text-fg-muted">v0.1.0</span></div>
+                <div className="flex items-baseline gap-2 text-fg"><Wordmark className="text-[15px]" /><span className="font-mono text-[11px] text-fg-muted">v0.2.0</span></div>
               </div>
             </div>
           </Card>

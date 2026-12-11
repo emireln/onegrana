@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/Button'
+import { useUi } from '@/store/ui'
 import { useT } from '@/i18n'
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
@@ -24,7 +26,7 @@ export function BudgetsPage() {
   const pace = today.getDate() / daysInMonth(today)
 
   return (
-    <Page eyebrow={capitalize(formatDate(today, { month: 'long', year: 'numeric' }))} title={t('nav.budgets')}>
+    <Page eyebrow={capitalize(formatDate(today, { month: 'long', year: 'numeric' }))} title={t('nav.budgets')} actions={<Button variant="outline" size="sm" onClick={() => useUi.getState().setBudgetDialog(true)}>{t('budgets.edit')}</Button>}>
       <div className="grid grid-cols-12 gap-4">
         <Card className="col-span-12">
           <div className="flex flex-wrap items-end justify-between gap-6">

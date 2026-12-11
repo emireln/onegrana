@@ -89,8 +89,9 @@ fn validate(t: &Transaction) -> AppResult<()> {
 }
 
 pub fn is_empty(conn: &Connection) -> AppResult<bool> {
+    // A profile is set up once it has its category tree; accounts come later.
     let any: Option<i64> = conn
-        .query_row("SELECT 1 FROM accounts LIMIT 1", [], |r| r.get(0))
+        .query_row("SELECT 1 FROM categories LIMIT 1", [], |r| r.get(0))
         .optional()?;
     Ok(any.is_none())
 }
@@ -195,6 +196,39 @@ pub fn upsert_transaction(conn: &mut Connection, t: &Transaction) -> AppResult<(
     let tx = conn.transaction()?;
     insert_transaction(&tx, t)?;
     tx.commit()?;
+    Ok(())
+}
+
+pub fn upsert_account(conn: &Connection, a: &Account) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO accounts (id,name,kind,subtype,currency,institution,color,opening_balance,archived,sort) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)
+         ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=excluded.kind, subtype=excluded.subtype, currency=excluded.currency,
+           institution=excluded.institution, color=excluded.color, opening_balance=excluded.opening_balance, archived=excluded.archived, sort=excluded.sort",
+        params![a.id, a.name, a.kind, a.subtype, a.currency, a.institution, a.color, a.opening_balance, a.archived as i64, a.sort],
+    )?;
+    Ok(())
+}
+
+/// Accounts with history can only be archived, so past transactions stay intact.
+pub fn delete_account(conn: &Connection, id: &str) -> AppResult<()> {
+    let used: Option<i64> = conn.query_row("SELECT 1 FROM postings WHERE account_id = ?1 LIMIT 1", params![id], |r| r.get(0)).optional()?;
+    if used.is_some() {
+        return Err(AppError::msg("ledger.err.accountInUse"));
+    }
+    conn.execute("DELETE FROM accounts WHERE id = ?1", params![id])?;
+    Ok(())
+}
+
+/// A limit of zero (or less) removes the budget.
+pub fn set_budget(conn: &Connection, category_id: &str, monthly_limit: i64) -> AppResult<()> {
+    if monthly_limit <= 0 {
+        conn.execute("DELETE FROM budgets WHERE category_id = ?1", params![category_id])?;
+    } else {
+        conn.execute(
+            "INSERT INTO budgets (category_id, monthly_limit) VALUES (?1, ?2) ON CONFLICT(category_id) DO UPDATE SET monthly_limit = excluded.monthly_limit",
+            params![category_id, monthly_limit],
+        )?;
+    }
     Ok(())
 }
 

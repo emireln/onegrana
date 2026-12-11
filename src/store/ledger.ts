@@ -2,8 +2,8 @@ import { create } from 'zustand'
 import { useMemo } from 'react'
 import { ledgerApi } from '@/lib/api'
 import { buildIndex, type LedgerIndex } from '@/lib/aggregates'
-import type { Snapshot, Transaction } from '@/lib/types'
-import { localizeSnapshot } from '@/lib/seed'
+import type { Account, Snapshot, Transaction } from '@/lib/types'
+import { localizeSnapshot } from '@/lib/starter'
 import { useSettings } from './settings'
 
 interface LedgerState {
@@ -13,7 +13,9 @@ interface LedgerState {
   load: () => Promise<void>
   upsert: (t: Transaction) => Promise<void>
   remove: (id: string) => Promise<void>
-  resetDemo: () => Promise<void>
+  upsertAccount: (a: Account) => Promise<void>
+  removeAccount: (id: string) => Promise<void>
+  setBudget: (categoryId: string, monthlyLimit: number) => Promise<void>
   clear: () => void
 }
 
@@ -42,8 +44,23 @@ export const useLedger = create<LedgerState>((set, get) => ({
     const snap = get().snapshot
     if (snap) set({ snapshot: { ...snap, transactions: snap.transactions.filter((t) => t.id !== id) } })
   },
-  resetDemo: async () => {
-    set({ snapshot: await ledgerApi.resetDemo(), status: 'ready' })
+  upsertAccount: async (a) => {
+    await ledgerApi.upsertAccount(a)
+    const snap = get().snapshot
+    if (snap) set({ snapshot: { ...snap, accounts: [...snap.accounts.filter((x) => x.id !== a.id), a].sort((x, y) => x.sort - y.sort) } })
+  },
+  removeAccount: async (id) => {
+    await ledgerApi.removeAccount(id)
+    const snap = get().snapshot
+    if (snap) set({ snapshot: { ...snap, accounts: snap.accounts.filter((a) => a.id !== id) } })
+  },
+  setBudget: async (categoryId, monthlyLimit) => {
+    await ledgerApi.setBudget(categoryId, monthlyLimit)
+    const snap = get().snapshot
+    if (!snap) return
+    const budgets = snap.budgets.filter((b) => b.categoryId !== categoryId)
+    if (monthlyLimit > 0) budgets.push({ categoryId, monthlyLimit })
+    set({ snapshot: { ...snap, budgets } })
   },
   clear: () => set({ snapshot: null, status: 'idle', error: null }),
 }))

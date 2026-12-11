@@ -7,20 +7,17 @@ import { Money } from '@/components/ui/AnimatedNumber'
 import { Segmented } from '@/components/ui/Controls'
 import { AreaChart } from '@/components/charts/AreaChart'
 import { Sparkline } from '@/components/charts/Mini'
-import { IconBank, IconCard, IconCash, IconChart, IconLoan, IconVault, type Icon } from '@/components/icons'
+import { IconPlus } from '@/components/icons'
+import { Button } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { SUBTYPE_ICON } from '@/features/accounts/subtypes'
+import { useUi } from '@/store/ui'
 import { useLedgerIndex } from '@/store/ledger'
 import { balanceSeries, netWorth, type LedgerIndex } from '@/lib/aggregates'
-import type { Account, AccountSubtype } from '@/lib/types'
+import type { Account } from '@/lib/types'
 import { cn, EASE } from '@/lib/cn'
 
-const SUBTYPE: Record<AccountSubtype, Icon> = {
-  checking: IconBank,
-  savings: IconVault,
-  investment: IconChart,
-  cash: IconCash,
-  credit: IconCard,
-  loan: IconLoan,
-}
+const SUBTYPE = SUBTYPE_ICON
 
 type Scope = 'all' | 'asset' | 'liability'
 
@@ -30,6 +27,7 @@ export function AccountsPage() {
   const [scope, setScope] = useState<Scope>('all')
 
   const accounts = idx.snap.accounts.filter((a) => !a.archived)
+  const archived = idx.snap.accounts.filter((a) => a.archived)
   const ids = scope === 'all' ? undefined : accounts.filter((a) => a.kind === scope).map((a) => a.id)
   const series = useMemo(() => balanceSeries(idx, 180, ids).map((p) => (scope === 'liability' ? { ...p, value: -p.value } : p)), [idx, scope, ids?.join()])
   const assets = accounts.filter((a) => a.kind === 'asset')
@@ -37,7 +35,26 @@ export function AccountsPage() {
   const sum = (list: Account[]) => list.reduce((s, a) => s + (idx.balances.get(a.id) ?? 0), 0)
 
   return (
-    <Page eyebrow={t('accounts.count', { count: accounts.length })} title={t('nav.accounts')}>
+    <Page
+      eyebrow={t('accounts.count', { count: accounts.length })}
+      title={t('nav.accounts')}
+      actions={
+        <Button size="sm" onClick={() => useUi.getState().setAccountDialog('new')}>
+          <IconPlus size={15} /> {t('account.new')}
+        </Button>
+      }
+    >
+      {!accounts.length && !archived.length ? (
+        <EmptyState
+          title={t('empty.accounts')}
+          action={
+            <Button onClick={() => useUi.getState().setAccountDialog('new')}>
+              <IconPlus size={15} /> {t('account.add')}
+            </Button>
+          }
+        />
+      ) : (
+      <>
       <Card className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="flex gap-10">
@@ -64,6 +81,13 @@ export function AccountsPage() {
         <Group idx={idx} title={t('common.assets')} total={sum(assets)} accounts={assets} offset={0} />
         <Group idx={idx} title={t('common.liabilities')} total={sum(liabilities)} accounts={liabilities} offset={assets.length} />
       </div>
+      {archived.length > 0 && (
+        <div className="mt-8 opacity-70">
+          <Group idx={idx} title={t('account.archivedGroup')} total={sum(archived)} accounts={archived} offset={accounts.length} />
+        </div>
+      )}
+      </>
+      )}
     </Page>
   )
 }
@@ -96,7 +120,11 @@ function AccountRow({ idx, account, index }: { idx: LedgerIndex; account: Accoun
         initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
         animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
         transition={{ duration: 0.45, delay: 0.15 + index * 0.05, ease: EASE }}
-        className="flex items-center gap-4 rounded-[18px] border border-line-muted bg-surface/60 px-4 py-3.5 transition-colors hover:bg-surface"
+        role="button"
+        tabIndex={0}
+        onClick={() => useUi.getState().setAccountDialog(account)}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), useUi.getState().setAccountDialog(account))}
+        className="flex cursor-pointer items-center gap-4 rounded-[18px] border border-line-muted bg-surface/60 px-4 py-3.5 transition-colors outline-none hover:bg-surface focus-visible:border-line-strong"
       >
         <span className="grid size-10 place-items-center rounded-[12px] border border-line bg-canvas text-fg-subtle">
           <Glyph size={18} />

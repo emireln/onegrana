@@ -1,11 +1,11 @@
 /**
  * Bridge to the Rust core. Inside Tauri every call goes over IPC; in a plain
- * browser (vite dev preview) the same API is served by an in-memory demo so
+ * browser (vite dev preview) the same API is served from localStorage so
  * the UI can be developed without the native shell.
  */
-import type { Snapshot, Transaction } from './types'
+import type { Account, Snapshot, Transaction } from './types'
 import type { Wire } from './providers'
-import { createSeed, createStarter } from './seed'
+import { createStarter, isSampleLedger } from './starter'
 import { useSettings, type Locale } from '@/store/settings'
 
 const locale = () => useSettings.getState().locale
@@ -19,23 +19,23 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
 
 // ── Ledger ──────────────────────────────────────────────────────────────
 
-/** Browser preview keeps one demo ledger per local profile. */
+/** Browser preview keeps one ledger per local profile in localStorage. */
 let demoUser = 'guest'
 const demoKey = () => `bt.demo-ledger:${demoUser}`
 
+/** A fresh profile (or a leftover sample ledger from older builds) gets the starter tree. */
+const fresh = (snap: Snapshot | null): Snapshot => (!snap || !snap.categories.length || isSampleLedger(snap) ? createStarter(locale()) : snap)
+
 function demoLoad(): Snapshot {
-  const DEMO_KEY = demoKey()
-  const raw = localStorage.getItem(DEMO_KEY)
-  if (raw) {
-    try {
-      return JSON.parse(raw) as Snapshot
-    } catch {
-      /* fall through to a fresh seed */
-    }
+  let snap: Snapshot | null = null
+  try {
+    snap = JSON.parse(localStorage.getItem(demoKey()) ?? 'null') as Snapshot | null
+  } catch {
+    snap = null
   }
-  const seed = createSeed(new Date(), locale())
-  localStorage.setItem(DEMO_KEY, JSON.stringify(seed))
-  return seed
+  const out = fresh(snap)
+  if (out !== snap) demoSave(out)
+  return out
 }
 
 function demoSave(snap: Snapshot) {
@@ -45,8 +45,10 @@ function demoSave(snap: Snapshot) {
 export const ledgerApi = {
   async load(): Promise<Snapshot> {
     if (!isTauri) return demoLoad()
-    if (await invoke<boolean>('ledger_is_empty')) await invoke('ledger_import', { snapshot: createSeed(new Date(), locale()) })
-    return invoke<Snapshot>('ledger_snapshot')
+    const snap = (await invoke<boolean>('ledger_is_empty')) ? null : await invoke<Snapshot>('ledger_snapshot')
+    const out = fresh(snap)
+    if (out !== snap) await invoke('ledger_import', { snapshot: out })
+    return out
   },
   async upsert(transaction: Transaction): Promise<void> {
     if (isTauri) return void (await invoke('ledger_upsert_transaction', { transaction }))
@@ -60,17 +62,29 @@ export const ledgerApi = {
     snap.transactions = snap.transactions.filter((t) => t.id !== id)
     demoSave(snap)
   },
-  async resetDemo(): Promise<Snapshot> {
-    if (isTauri) {
-      await invoke('ledger_import', { snapshot: createSeed(new Date(), locale()) })
-      return invoke<Snapshot>('ledger_snapshot')
-    }
-    localStorage.removeItem(demoKey())
-    return demoLoad()
+  async upsertAccount(account: Account): Promise<void> {
+    if (isTauri) return void (await invoke('ledger_upsert_account', { account }))
+    const snap = demoLoad()
+    snap.accounts = [...snap.accounts.filter((a) => a.id !== account.id), account].sort((a, b) => a.sort - b.sort)
+    demoSave(snap)
   },
-  /** Fill a brand-new profile with either the sample year or a clean slate. */
-  async initialize(sample: boolean): Promise<void> {
-    const snapshot = sample ? createSeed(new Date(), locale()) : createStarter(locale())
+  async removeAccount(id: string): Promise<void> {
+    if (isTauri) return void (await invoke('ledger_delete_account', { id }))
+    const snap = demoLoad()
+    if (snap.transactions.some((t) => t.postings.some((p) => p.accountId === id))) throw new Error('ledger.err.accountInUse')
+    snap.accounts = snap.accounts.filter((a) => a.id !== id)
+    demoSave(snap)
+  },
+  async setBudget(categoryId: string, monthlyLimit: number): Promise<void> {
+    if (isTauri) return void (await invoke('ledger_set_budget', { categoryId, monthlyLimit }))
+    const snap = demoLoad()
+    snap.budgets = snap.budgets.filter((b) => b.categoryId !== categoryId)
+    if (monthlyLimit > 0) snap.budgets.push({ categoryId, monthlyLimit })
+    demoSave(snap)
+  },
+  /** A brand-new profile starts with the category tree only. */
+  async initialize(): Promise<void> {
+    const snapshot = createStarter(locale())
     if (isTauri) return void (await invoke('ledger_import', { snapshot }))
     demoSave(snapshot)
   },

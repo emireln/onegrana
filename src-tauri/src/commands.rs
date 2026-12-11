@@ -1,7 +1,7 @@
 use crate::ai::{self, ChatRequest, StreamEvent, Wire};
 use crate::auth::{self, User};
 use crate::error::{AppError, AppResult};
-use crate::ledger::{self, Snapshot, Transaction};
+use crate::ledger::{self, Account, Snapshot, Transaction};
 use crate::{db, secrets, AppState, Session};
 use rusqlite::Connection;
 use serde::Serialize;
@@ -121,6 +121,22 @@ pub fn ledger_upsert_transaction(state: State<'_, AppState>, transaction: Transa
 #[tauri::command]
 pub fn ledger_delete_transaction(state: State<'_, AppState>, id: String) -> AppResult<()> {
     with_ledger(&state, |c| ledger::delete_transaction(c, &id))
+}
+
+#[tauri::command]
+pub fn ledger_upsert_account(state: State<'_, AppState>, account: Account) -> AppResult<Account> {
+    with_ledger(&state, |c| ledger::upsert_account(c, &account))?;
+    Ok(account)
+}
+
+#[tauri::command]
+pub fn ledger_delete_account(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    with_ledger(&state, |c| ledger::delete_account(c, &id))
+}
+
+#[tauri::command]
+pub fn ledger_set_budget(state: State<'_, AppState>, category_id: String, monthly_limit: i64) -> AppResult<()> {
+    with_ledger(&state, |c| ledger::set_budget(c, &category_id, monthly_limit))
 }
 
 #[tauri::command]

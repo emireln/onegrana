@@ -1,4 +1,4 @@
-import { localizeSnapshot } from '@/lib/seed'
+import { localizeSnapshot } from '@/lib/starter'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { aiApi, isTauri } from '@/lib/api'

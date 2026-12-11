@@ -37,7 +37,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       </div>
 
       <div className="mt-4 px-3">
-        <RailButton label={t('nav.search')} hint={<Kbd>Ctrl K</Kbd>} expanded={expanded} onClick={onSearch}>
+        <RailButton tour="search" label={t('nav.search')} hint={<Kbd>Ctrl K</Kbd>} expanded={expanded} onClick={onSearch}>
           <IconSearch size={18} />
         </RailButton>
       </div>
@@ -49,7 +49,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-1 px-3">
-        <RailButton label={privacy ? t('common.showAmounts') : t('common.hideAmounts')} expanded={expanded} onClick={() => set({ privacy: !privacy })}>
+        <RailButton tour="privacy" label={privacy ? t('common.showAmounts') : t('common.hideAmounts')} expanded={expanded} onClick={() => set({ privacy: !privacy })}>
           {privacy ? <IconEyeOff size={18} /> : <IconEye size={18} />}
         </RailButton>
         <RailLink item={SETTINGS_NAV} expanded={expanded} active={pathname.startsWith('/settings')} />
@@ -72,7 +72,7 @@ function RailLink({ item, expanded, active }: { item: NavItem; expanded: boolean
   const label = t(item.label)
   return (
     <Tooltip label={label} disabled={expanded}>
-      <NavLink to={item.to} className={cn(itemClass, active ? 'text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg-subtle')} aria-label={label}>
+      <NavLink to={item.to} className={cn(itemClass, active ? 'text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg-subtle')} aria-label={label} data-tour={`nav-${item.label.slice(4)}`}>
         {active && <motion.span layoutId="rail-active" className="absolute inset-0 rounded-full bg-surface-hover" transition={SPRING} />}
         <span className="relative z-10 grid size-[18px] shrink-0 place-items-center">
           <Icon size={18} />
@@ -89,10 +89,10 @@ function RailLink({ item, expanded, active }: { item: NavItem; expanded: boolean
   )
 }
 
-function RailButton({ label, hint, expanded, onClick, children }: { label: string; hint?: React.ReactNode; expanded: boolean; onClick: () => void; children: React.ReactNode }) {
+function RailButton({ label, hint, expanded, onClick, children, tour }: { label: string; hint?: React.ReactNode; expanded: boolean; onClick: () => void; children: React.ReactNode; tour?: string }) {
   return (
     <Tooltip label={label} disabled={expanded}>
-      <button onClick={onClick} aria-label={label} className={cn(itemClass, 'text-fg-muted hover:bg-surface hover:text-fg-subtle')}>
+      <button onClick={onClick} aria-label={label} data-tour={tour} className={cn(itemClass, 'text-fg-muted hover:bg-surface hover:text-fg-subtle')}>
         <span className="grid size-[18px] shrink-0 place-items-center">{children}</span>
         <AnimatePresence>
           {expanded && (

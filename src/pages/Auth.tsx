@@ -226,7 +226,6 @@ function SignupStep({ initialUsername, remember, setRemember, onBack }: { initia
   const [username, setUsername] = useState(initialUsername)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
-  const [sample, setSample] = useState(true)
   const [taken, setTaken] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -250,7 +249,7 @@ function SignupStep({ initialUsername, remember, setRemember, onBack }: { initia
     if (!ready) return setError(password.length < 8 ? t('auth.passwordShortFull') : t('auth.checkFields'))
     setBusy(true)
     try {
-      await register({ username, displayName: name, password, locale, remember, sample })
+      await register({ username, displayName: name, password, locale, remember })
       localStorage.setItem(LAST_USER, normalizeUsername(username))
     } catch (err) {
       setError(t.msg(messageOf(err)))
@@ -282,7 +281,6 @@ function SignupStep({ initialUsername, remember, setRemember, onBack }: { initia
           <span className="text-[13.5px] text-fg">{t('lang.label')}</span>
           <LanguageSwitcher value={locale} onChange={setLocale} />
         </div>
-        <ToggleRow checked={sample} onChange={setSample} label={t('auth.sampleData')} />
         <ToggleRow checked={remember} onChange={setRemember} label={t('auth.keepSignedIn')} />
       </div>
       <ErrorLine>{error}</ErrorLine>

@@ -1,3 +1,6 @@
+import { AccountDialog } from '@/features/accounts/AccountDialog'
+import { BudgetDialog } from '@/features/budgets/BudgetEditor'
+import { Onboarding } from '@/features/onboarding/Onboarding'
 import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
@@ -84,6 +87,9 @@ export function AppShell() {
       <CommandPalette />
       <NewTransactionDialog />
       <RecoveryCodeDialog />
+      <AccountDialog />
+      <BudgetDialog />
+      <Onboarding />
     </div>
   )
 }
