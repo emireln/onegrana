@@ -386,8 +386,23 @@ select:focus-visible,
 }
 .md.streaming > :is(ul, ol):last-child::after { display: none; }
 
+/* Assistant ring in the sidebar: lime gradient sweeps around it on hover */
+.orb-base { transition: opacity 0.25s ease; }
+.orb-sweep {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.25s ease;
+}
+:is(.group:hover, .group:focus-visible) .orb-base { opacity: 0.25; }
+:is(.group:hover, .group:focus-visible) .orb-sweep {
+  opacity: 1;
+  animation: orb-spin 1.6s linear infinite;
+}
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .matrix > i, .shimmer-text, .ping, .orbit::before, .orbit::after { animation: none; }
+  .matrix > i, .shimmer-text, .ping, .orbit::before, .orbit::after, .orb-sweep { animation: none !important; }
 }
 [data-motion="reduced"] .matrix > i,
 [data-motion="reduced"] .shimmer-text,

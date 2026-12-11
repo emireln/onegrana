@@ -64,7 +64,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   )
 }
 
-const itemClass = 'relative flex h-10 w-full cursor-pointer items-center gap-3 rounded-full px-[11px] text-[13.5px] transition-colors duration-150'
+const itemClass = 'group relative flex h-10 w-full cursor-pointer items-center gap-3 rounded-full px-[11px] text-[13.5px] transition-colors duration-150'
 
 function RailLink({ item, expanded, active }: { item: NavItem; expanded: boolean; active: boolean }) {
   const t = useT()

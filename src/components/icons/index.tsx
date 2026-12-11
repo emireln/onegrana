@@ -3,7 +3,7 @@
  * Faceted style: square caps, mitred joins, 45° geometry. Extend this file
  * instead of pulling in a stock icon library.
  */
-import type { ReactNode, SVGProps } from 'react'
+import { useId, type ReactNode, type SVGProps } from 'react'
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'> & { size?: number; strokeWidth?: number }
 export type Icon = (props: IconProps) => ReactNode
@@ -31,15 +31,26 @@ function make(name: string, body: ReactNode, opts: { fill?: boolean } = {}): Ico
 }
 
 // ── Navigation ──────────────────────────────────────────────────────────
-export const IconSprout = make('Sprout', (
-  <>
-    <path d="M10 18V8.5" />
-    <path d="M10 13.5 6.5 10M10 12l3.5-3.5" />
-    <path d="M10 2.2 12.6 4.8 10 7.4 7.4 4.8Z" />
-    <path d="M4.6 6.6 7 9 4.6 11.4 2.2 9Z" />
-    <path d="M15.4 5.1 17.8 7.5 15.4 9.9 13 7.5Z" />
-  </>
-))
+/**
+ * The assistant: a bold ring, the O of the logo. When its row is hovered
+ * a lime gradient fades in and sweeps around it (`.orb-*` in globals.css).
+ */
+export function IconOrb({ size = 18, strokeWidth = 2.2, className, ...rest }: IconProps) {
+  const id = useId()
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false" className={className} {...rest}>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" style={{ stopColor: 'var(--bt-accent)' }} />
+          <stop offset="45%" style={{ stopColor: 'var(--bt-accent-text)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--bt-accent)', stopOpacity: 0.08 }} />
+        </linearGradient>
+      </defs>
+      <circle className="orb-base" cx="10" cy="10" r="7" stroke="currentColor" strokeWidth={strokeWidth} />
+      <circle className="orb-sweep" cx="10" cy="10" r="7" stroke={`url(#${id})`} strokeWidth={strokeWidth} />
+    </svg>
+  )
+}
 export const IconOverview = make('Overview', (
   <>
     <path d="M3 3h6v8H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 13h6v4H3z" />
