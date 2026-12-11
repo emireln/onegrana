@@ -1,0 +1,192 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { aiApi, isTauri } from '@/lib/api'
+import { buildContext } from '@/lib/ai/context'
+import { demoAnswer, streamDemo } from '@/lib/ai/demo'
+import { buildIndex } from '@/lib/aggregates'
+import { providerById } from '@/lib/providers'
+import { useLedger } from './ledger'
+import { useSettings } from './settings'
+
+export interface Step {
+  label: string
+  detail?: string
+}
+
+export interface Message {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  createdAt: number
+  status?: 'thinking' | 'streaming' | 'done' | 'stopped' | 'error'
+  provider?: string
+  model?: string
+  steps?: Step[]
+  error?: string
+  durationMs?: number
+}
+
+export interface Thread {
+  id: string
+  title: string
+  updatedAt: number
+  messages: Message[]
+}
+
+interface ChatState {
+  threads: Thread[]
+  activeId: string | null
+  inflight: string | null
+  draft: string
+  setDraft: (text: string) => void
+  open: (id: string | null) => void
+  remove: (id: string) => void
+  send: (text: string) => Promise<void>
+  stop: () => void
+  retry: () => Promise<void>
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+let demoSignal = { stopped: false }
+
+export const useChat = create<ChatState>()(
+  persist(
+    (set, get) => {
+      const patchMessage = (threadId: string, messageId: string, patch: (m: Message) => Partial<Message>) =>
+        set((s) => ({
+          threads: s.threads.map((t) =>
+            t.id !== threadId ? t : { ...t, updatedAt: Date.now(), messages: t.messages.map((m) => (m.id === messageId ? { ...m, ...patch(m) } : m)) },
+          ),
+        }))
+
+      const run = async (threadId: string) => {
+        const thread = get().threads.find((t) => t.id === threadId)
+        const snapshot = useLedger.getState().snapshot
+        if (!thread || !snapshot) return
+        const settings = useSettings.getState()
+        const provider = providerById(settings.provider)
+        const model = settings.models[provider.id] ?? provider.models[0]
+        const history = thread.messages.filter((m) => m.status !== 'error' && m.content.trim()).map((m) => ({ role: m.role, content: m.content }))
+        const assistantId = crypto.randomUUID()
+        const started = performance.now()
+
+        set((s) => ({
+          inflight: assistantId,
+          threads: s.threads.map((t) =>
+            t.id !== threadId
+              ? t
+              : { ...t, updatedAt: Date.now(), messages: [...t.messages, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), status: 'thinking', provider: provider.id, model, steps: [] }] },
+          ),
+        }))
+        const addStep = (step: Step) => patchMessage(threadId, assistantId, (m) => ({ steps: [...(m.steps ?? []), step] }))
+        const finish = (patch: Partial<Message>) => {
+          patchMessage(threadId, assistantId, () => ({ durationMs: Math.round(performance.now() - started), ...patch }))
+          set({ inflight: null })
+        }
+
+        const idx = buildIndex(snapshot)
+        const ctx = buildContext(idx)
+        await wait(260)
+        addStep({ label: `Read ${ctx.transactionCount} transactions`, detail: `${ctx.accountCount} accounts, 6 months of cash flow` })
+        await wait(260)
+        addStep({ label: 'Compared against your usual pace', detail: 'Month-to-date vs the previous 3 months' })
+        await wait(200)
+        addStep({ label: `Asking ${provider.name}`, detail: isTauri ? model : 'Demo mode · answered locally' })
+
+        let gotText = false
+        const onDelta = (text: string) => {
+          gotText = true
+          patchMessage(threadId, assistantId, (m) => ({ status: 'streaming', content: m.content + text }))
+        }
+
+        if (!isTauri) {
+          demoSignal = { stopped: false }
+          const lastQuestion = [...history].reverse().find((h) => h.role === 'user')?.content ?? ''
+          await streamDemo(demoAnswer(idx, lastQuestion), onDelta, demoSignal)
+          finish({ status: demoSignal.stopped ? 'stopped' : 'done' })
+          return
+        }
+
+        try {
+          await aiApi.chat(
+            {
+              requestId: assistantId,
+              provider: provider.id,
+              wire: provider.wire,
+              baseUrl: settings.baseUrls[provider.id] || provider.baseUrl,
+              model,
+              system: ctx.system,
+              messages: history,
+              maxTokens: 4096,
+              requiresKey: provider.requiresKey,
+            },
+            (event) => {
+              if (event.type === 'delta') onDelta(event.text)
+              else if (event.type === 'done') finish({ status: event.finishReason === 'cancelled' ? 'stopped' : 'done' })
+              else if (event.type === 'error') finish({ status: 'error', error: event.message })
+            },
+          )
+        } catch (e) {
+          finish({ status: 'error', error: String(e) })
+        }
+        if (get().inflight === assistantId) finish({ status: gotText ? 'done' : 'error', error: gotText ? undefined : 'The provider closed the stream without a reply.' })
+      }
+
+      return {
+        threads: [],
+        activeId: null,
+        inflight: null,
+        draft: '',
+        setDraft: (draft) => set({ draft }),
+        open: (activeId) => set({ activeId }),
+        remove: (id) => set((s) => ({ threads: s.threads.filter((t) => t.id !== id), activeId: s.activeId === id ? null : s.activeId })),
+        send: async (text) => {
+          const content = text.trim()
+          if (!content || get().inflight) return
+          let threadId = get().activeId
+          const message: Message = { id: crypto.randomUUID(), role: 'user', content, createdAt: Date.now() }
+          if (!threadId || !get().threads.some((t) => t.id === threadId)) {
+            threadId = crypto.randomUUID()
+            const title = content.length > 48 ? `${content.slice(0, 46).trimEnd()}…` : content
+            set((s) => ({ activeId: threadId, threads: [{ id: threadId!, title, updatedAt: Date.now(), messages: [message] }, ...s.threads] }))
+          } else {
+            set((s) => ({ threads: s.threads.map((t) => (t.id === threadId ? { ...t, updatedAt: Date.now(), messages: [...t.messages, message] } : t)) }))
+          }
+          set({ draft: '' })
+          await run(threadId)
+        },
+        stop: () => {
+          const id = get().inflight
+          if (!id) return
+          demoSignal.stopped = true
+          void aiApi.cancel(id)
+        },
+        retry: async () => {
+          const threadId = get().activeId
+          if (!threadId || get().inflight) return
+          set((s) => ({
+            threads: s.threads.map((t) => {
+              if (t.id !== threadId) return t
+              const last = t.messages[t.messages.length - 1]
+              return last?.role === 'assistant' ? { ...t, messages: t.messages.slice(0, -1) } : t
+            }),
+          }))
+          await run(threadId)
+        },
+      }
+    },
+    {
+      name: 'bt.chat',
+      version: 1,
+      partialize: (s) => ({ threads: s.threads.slice(0, 50), activeId: s.activeId }),
+      // A reload mid-stream leaves a message that will never finish.
+      onRehydrateStorage: () => (state) => {
+        if (!state) return
+        state.threads = state.threads.map((t) => ({
+          ...t,
+          messages: t.messages.map((m) => (m.status === 'thinking' || m.status === 'streaming' ? { ...m, status: 'stopped' } : m)),
+        }))
+      },
+    },
+  ),
+)

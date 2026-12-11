@@ -57,6 +57,7 @@
   --cat-adjustment: #52525b;
 
   --chart-grid: rgba(255, 255, 255, 0.05);
+  --chart-accent: #a1fc0c;
   --shadow-pop: 0 18px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
@@ -97,6 +98,7 @@
 
   --cat-income: #6aa800;
   --chart-grid: rgba(0, 0, 0, 0.06);
+  --chart-accent: #5c9a00;
   --shadow-pop: 0 18px 50px -14px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
@@ -178,12 +180,20 @@ textarea,
   outline-offset: 2px;
 }
 
-.tnum {
+/* Text fields show focus on their container instead */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[cmdk-input]:focus-visible {
+  outline: none;
+}
+
+@utility tnum {
   font-variant-numeric: tabular-nums;
 }
 
 /* Uppercase mono micro-label — the "ledger" voice of the UI */
-.label-caps {
+@utility label-caps {
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.12em;
@@ -355,6 +365,25 @@ textarea,
 .md th, .md td { padding: 8px 10px; border-bottom: 1px solid var(--bt-border); }
 .md a { color: var(--bt-accent-text); text-decoration: underline; text-underline-offset: 3px; }
 .md blockquote { border-left: 2px solid var(--bt-accent-border); padding-left: 12px; color: var(--bt-fg-muted); }
+
+/* Streaming caret rides at the end of the last block */
+@keyframes bt-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+.md.streaming > :last-child:not(table, pre)::after,
+.md.streaming > :is(ul, ol):last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 3px;
+  border-radius: 2px;
+  background: var(--bt-accent);
+  transform: translateY(3px);
+  animation: bt-caret 0.9s ease-in-out infinite;
+}
+.md.streaming > :is(ul, ol):last-child::after { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .matrix > i, .shimmer-text, .ping, .orbit::before, .orbit::after { animation: none; }

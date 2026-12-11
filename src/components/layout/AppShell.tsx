@@ -1,0 +1,81 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect } from 'react'
+import { useLocation, useNavigate, useOutlet } from 'react-router'
+import { LogoMark } from '@/components/brand/Logo'
+import { NewTransactionDialog } from '@/features/transactions/NewTransactionDialog'
+import { useLedger } from '@/store/ledger'
+import { useSettings } from '@/store/settings'
+import { useUi } from '@/store/ui'
+import { EASE } from '@/lib/cn'
+import { CommandPalette } from './CommandPalette'
+import { NAV, SETTINGS_NAV } from './nav'
+import { Sidebar } from './Sidebar'
+
+export function AppShell() {
+  const outlet = useOutlet()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const status = useLedger((s) => s.status)
+  const error = useLedger((s) => s.error)
+  const load = useLedger((s) => s.load)
+  const privacy = useSettings((s) => s.privacy)
+  const setPalette = useUi((s) => s.setPalette)
+  const setNewTxn = useUi((s) => s.setNewTransaction)
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // Keyboard-first: Ctrl+K palette, Alt+1…6 pages, N new transaction
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable]')
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette(!useUi.getState().palette)
+      } else if (e.altKey && !typing) {
+        const item = [...NAV, SETTINGS_NAV].find((n) => n.shortcut === e.key)
+        if (item) {
+          e.preventDefault()
+          navigate(item.to)
+        }
+      } else if (e.key === 'n' && !typing && !e.ctrlKey && !e.metaKey && !useUi.getState().palette) {
+        e.preventDefault()
+        setNewTxn(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate, setPalette, setNewTxn])
+
+  return (
+    <div className="flex h-full bg-root" data-privacy={privacy ? 'on' : 'off'}>
+      <Sidebar onSearch={() => setPalette(true)} />
+      <main className="relative my-2 mr-2 min-w-0 flex-1 overflow-hidden rounded-[20px] border border-line-muted bg-canvas">
+        {status === 'ready' ? (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={location.pathname}
+              className="h-full"
+              initial={{ opacity: 0, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, filter: 'blur(4px)', transition: { duration: 0.12 } }}
+              transition={{ duration: 0.3, ease: EASE }}
+            >
+              {outlet}
+            </motion.div>
+          </AnimatePresence>
+        ) : (
+          <div className="grid h-full place-items-center">
+            <div className="flex flex-col items-center gap-4">
+              <LogoMark size={64} animate className="text-fg" />
+              <p className="text-sm text-fg-muted">{status === 'error' ? `Couldn't open your ledger: ${error}` : 'Opening your ledger…'}</p>
+            </div>
+          </div>
+        )}
+      </main>
+      <CommandPalette />
+      <NewTransactionDialog />
+    </div>
+  )
+}
