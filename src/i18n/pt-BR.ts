@@ -408,4 +408,12 @@ export const ptBR: Record<keyof typeof en, string> = {
   'import.action': "Importar extrato",
   'import.balanceOn': "Saldo em {date}",
   'import.owedOn': "Saldo devedor em {date}",
+  'provider.detect': "Procurar modelos instalados",
+  'provider.detecting': "Procurando modelos instalados…",
+  'provider.localOffline': "O {name} não está rodando neste computador",
+  'provider.localEmpty': "Nenhum modelo instalado no {name}",
+  'provider.localDownload': "Baixar o {name}",
+  'provider.localBrowse': "Ver modelos",
+  'composer.noLocalModels': "Nenhum modelo do {name} encontrado. Configurações →",
+  'ai.err.noLocalModel': "Nenhum modelo do Ollama encontrado. Abra o Ollama, instale um modelo e tente de novo.",
 }

@@ -17,6 +17,7 @@ import { ProviderPanel } from '@/features/settings/ProviderPanel'
 import { PROVIDERS, providerById } from '@/lib/providers'
 import { secretsApi } from '@/lib/api'
 import { useSettings, type Theme } from '@/store/settings'
+import { useLocalModels } from '@/store/localModels'
 import { useLedger } from '@/store/ledger'
 import { cn, SPRING } from '@/lib/cn'
 
@@ -25,6 +26,7 @@ export function SettingsPage() {
   const t = useT()
   const setLocale = useAuth((x) => x.setLocale)
   const s = useSettings()
+  const installed = useLocalModels((st) => st.lists)
   const snapshot = useLedger((x) => x.snapshot)
   const [selected, setSelected] = useState(s.provider)
   const [keys, setKeys] = useState<Record<string, boolean>>({})
@@ -61,7 +63,7 @@ export function SettingsPage() {
                       <span className="block truncate text-[13.5px] font-medium">{p.name}</span>
                       <span className="block truncate text-[11px] text-fg-muted">{p.company === 'Local' ? t('provider.local') : p.company}</span>
                     </span>
-                    {(keys[p.id] || !p.requiresKey) && <span className="relative size-1.5 rounded-full bg-accent" />}
+                    {(p.local ? !!installed[p.id]?.length : keys[p.id] || !p.requiresKey) && <span className="relative size-1.5 rounded-full bg-accent" />}
                   </button>
                 </motion.li>
               ))}

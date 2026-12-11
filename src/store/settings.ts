@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { PROVIDERS } from '@/lib/providers'
+import { PROVIDERS, RETIRED_MODELS } from '@/lib/providers'
 
 export type Locale = 'en' | 'pt-BR'
 
@@ -39,12 +39,32 @@ export const useSettings = create<SettingsState>()(
       railExpanded: false,
       mascotWidget: true,
       provider: 'anthropic',
-      models: Object.fromEntries(PROVIDERS.map((p) => [p.id, p.models[0]])),
+      models: Object.fromEntries(PROVIDERS.filter((p) => p.models.length).map((p) => [p.id, p.models[0]])),
       baseUrls: {},
       set: (patch) => set(patch),
       setModel: (provider, model) => set((s) => ({ models: { ...s.models, [provider]: model } })),
       setBaseUrl: (provider, url) => set((s) => ({ baseUrls: { ...s.baseUrls, [provider]: url } })),
     }),
-    { name: 'bt.settings', version: 1 },
+    {
+      name: 'bt.settings',
+      version: 2,
+      // v2: model lists refreshed and Ollama reads installed models. Saved
+      // picks of a retired suggestion move to the new default (or, for
+      // Ollama, to whatever is installed).
+      migrate: (state, version) => {
+        const s = state as SettingsState
+        if (version < 2 && s?.models) {
+          const models = { ...s.models }
+          for (const [id, retired] of Object.entries(RETIRED_MODELS)) {
+            if (!retired.includes(models[id])) continue
+            const next = PROVIDERS.find((p) => p.id === id)?.models[0]
+            if (next) models[id] = next
+            else delete models[id]
+          }
+          return { ...s, models }
+        }
+        return s
+      },
+    },
   ),
 )

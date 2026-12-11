@@ -34,7 +34,10 @@ export interface Provider {
   tint: string
   keyUrl: string
   keyHint: string
+  /** Suggested models, newest first; the first is the default. Empty for local runtimes. */
   models: string[]
+  /** Runs on this computer: its models are read from what is installed */
+  local?: boolean
 }
 
 export const PROVIDERS: Provider[] = [
@@ -49,7 +52,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#ffffff',
     keyUrl: 'https://platform.openai.com/api-keys',
     keyHint: 'sk-…',
-    models: ['gpt-5', 'gpt-5-mini', 'gpt-4.1', 'gpt-4.1-mini'],
+    models: ['gpt-6.2-sol', 'gpt-6.2-astra'],
   },
   {
     id: 'anthropic',
@@ -76,7 +79,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#3186ff',
     keyUrl: 'https://aistudio.google.com/app/apikey',
     keyHint: 'AIza…',
-    models: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+    models: ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-3.5-flash-lite'],
   },
   {
     id: 'deepseek',
@@ -89,7 +92,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#4d6bfe',
     keyUrl: 'https://platform.deepseek.com/api_keys',
     keyHint: 'sk-…',
-    models: ['deepseek-chat', 'deepseek-reasoner'],
+    models: ['deepseek-v4-flash', 'deepseek-v4-pro'],
   },
   {
     id: 'openrouter',
@@ -102,7 +105,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#94a3b8',
     keyUrl: 'https://openrouter.ai/settings/keys',
     keyHint: 'sk-or-…',
-    models: ['openrouter/auto', 'anthropic/claude-sonnet-5-5', 'openai/gpt-5', 'google/gemini-2.5-pro', 'deepseek/deepseek-chat'],
+    models: ['openrouter/auto', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-opus-5.5', 'openai/gpt-6.1-sol'],
   },
   {
     id: 'kimi',
@@ -115,7 +118,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#ffffff',
     keyUrl: 'https://platform.moonshot.ai/console/api-keys',
     keyHint: 'sk-…',
-    models: ['kimi-k2-turbo-preview', 'kimi-k2-0905-preview', 'kimi-latest'],
+    models: ['kimi-k3', 'kimi-k2.6'],
   },
   {
     id: 'xai',
@@ -128,7 +131,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#ffffff',
     keyUrl: 'https://console.x.ai',
     keyHint: 'xai-…',
-    models: ['grok-4', 'grok-3-mini'],
+    models: ['grok-4.7', 'grok-4.6'],
   },
   {
     id: 'mistral',
@@ -154,7 +157,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#f55036',
     keyUrl: 'https://console.groq.com/keys',
     keyHint: 'gsk_…',
-    models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'moonshotai/kimi-k2-instruct'],
+    models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
   },
   {
     id: 'qwen',
@@ -167,7 +170,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#615ced',
     keyUrl: 'https://modelstudio.console.alibabacloud.com',
     keyHint: 'sk-…',
-    models: ['qwen-max', 'qwen-plus', 'qwen-turbo'],
+    models: ['qwen3.8-max', 'qwen3.7-plus', 'qwen3.8-flash'],
   },
   {
     id: 'perplexity',
@@ -180,7 +183,7 @@ export const PROVIDERS: Provider[] = [
     tint: '#22b8cd',
     keyUrl: 'https://www.perplexity.ai/settings/api',
     keyHint: 'pplx-…',
-    models: ['sonar-pro', 'sonar', 'sonar-reasoning'],
+    models: ['sonar-pro', 'sonar', 'sonar-reasoning-pro'],
   },
   {
     id: 'ollama',
@@ -193,8 +196,26 @@ export const PROVIDERS: Provider[] = [
     tint: '#ffffff',
     keyUrl: 'https://ollama.com/download',
     keyHint: 'No key needed',
-    models: ['llama3.2', 'qwen3', 'gemma3'],
+    models: [],
+    local: true,
   },
 ]
+
+/**
+ * Models each provider suggested before, so saved choices that pointed at
+ * a retired default can move to the current one (see settings migrate).
+ */
+export const RETIRED_MODELS: Record<string, string[]> = {
+  openai: ['gpt-5', 'gpt-5-mini', 'gpt-4.1', 'gpt-4.1-mini'],
+  gemini: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+  deepseek: ['deepseek-chat', 'deepseek-reasoner'],
+  openrouter: ['anthropic/claude-sonnet-5-5', 'openai/gpt-5', 'google/gemini-2.5-pro', 'deepseek/deepseek-chat'],
+  kimi: ['kimi-k2-turbo-preview', 'kimi-k2-0905-preview', 'kimi-latest'],
+  xai: ['grok-4', 'grok-3-mini'],
+  groq: ['llama-3.3-70b-versatile', 'moonshotai/kimi-k2-instruct'],
+  qwen: ['qwen-max', 'qwen-plus', 'qwen-turbo'],
+  perplexity: ['sonar-reasoning'],
+  ollama: ['llama3.2', 'qwen3', 'gemma3'],
+}
 
 export const providerById = (id: string) => PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0]

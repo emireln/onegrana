@@ -47,6 +47,7 @@ Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + Type
 ## Security
 - Offline auth: Argon2id in `users.db` (desktop), PBKDF2 in the browser preview. Recovery code shown once.
 - AI keys live in the OS keychain per profile; the webview can set/delete but never read them.
+- Provider model lists live in `src/lib/providers.ts`, newest first (the first is the default). When a model is retired, add it to `RETIRED_MODELS` and bump the settings `version` so saved picks move on. Local runtimes (`local: true`, Ollama) have no list: `store/localModels.ts` reads what is installed.
 - Never commit secrets; never send user data to third parties except the AI provider the user configured.
 
 ## Verifying UI changes

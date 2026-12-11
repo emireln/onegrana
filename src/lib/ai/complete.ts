@@ -5,6 +5,7 @@
 import { aiApi, isTauri } from '../api'
 import { providerById } from '../providers'
 import { useSettings } from '@/store/settings'
+import { currentModel } from '@/store/localModels'
 
 export class AiUnavailable extends Error {}
 
@@ -12,6 +13,8 @@ export async function complete(system: string, user: string, opts: { maxTokens?:
   if (!isTauri) throw new AiUnavailable('ai.unavailable')
   const settings = useSettings.getState()
   const provider = providerById(settings.provider)
+  const model = await currentModel(provider)
+  if (!model) throw new Error('ai.err.noLocalModel')
   const requestId = crypto.randomUUID()
   let text = ''
   let error: string | null = null
@@ -21,7 +24,7 @@ export async function complete(system: string, user: string, opts: { maxTokens?:
       provider: provider.id,
       wire: provider.wire,
       baseUrl: settings.baseUrls[provider.id] || provider.baseUrl,
-      model: settings.models[provider.id] ?? provider.models[0],
+      model,
       system,
       messages: [{ role: 'user', content: user }],
       temperature: 0,

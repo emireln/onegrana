@@ -11,6 +11,7 @@ import { Matrix } from '@/features/chat/MessageView'
 import { aiApi, isTauri, openExternal, secretsApi } from '@/lib/api'
 import type { Provider } from '@/lib/providers'
 import { useSettings } from '@/store/settings'
+import { resolveModel, useLocalModels } from '@/store/localModels'
 import { cn, EASE } from '@/lib/cn'
 
 type Test = { state: 'idle' } | { state: 'running' } | { state: 'ok'; ms: number; reply: string } | { state: 'fail'; message: string }
@@ -18,7 +19,11 @@ type Test = { state: 'idle' } | { state: 'running' } | { state: 'ok'; ms: number
 export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Provider; hasKey: boolean; onKeyChange: () => void }) {
   const t = useT()
   const activeProvider = useSettings((s) => s.provider)
-  const model = useSettings((s) => s.models[provider.id] ?? provider.models[0])
+  const chosen = useSettings((s) => s.models[provider.id])
+  const installed = useLocalModels((s) => s.lists[provider.id])
+  const localStatus = useLocalModels((s) => s.status[provider.id] ?? 'idle')
+  const detect = useLocalModels((s) => s.detect)
+  const model = resolveModel(provider, chosen, installed)
   const baseUrl = useSettings((s) => s.baseUrls[provider.id] ?? '')
   const set = useSettings((s) => s.set)
   const setModel = useSettings((s) => s.setModel)
@@ -37,7 +42,8 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
     setMessage(null)
     setModels(provider.models)
     setTest({ state: 'idle' })
-  }, [provider])
+    if (provider.local) void detect(provider, true)
+  }, [provider, detect])
 
   const ready = hasKey || !provider.requiresKey
   const url = baseUrl || provider.baseUrl
@@ -60,6 +66,11 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
   const fetchModels = async () => {
     setFetching(true)
     try {
+      if (provider.local) {
+        const list = await detect(provider, true)
+        setMessage(useLocalModels.getState().status[provider.id] === 'offline' ? null : t('provider.found', { count: list.length }))
+        return
+      }
       const list = await aiApi.listModels(provider.id, provider.wire, url, provider.requiresKey)
       if (list.length) setModels(Array.from(new Set([...provider.models, ...list])))
       setMessage(t('provider.found', { count: list.length }))
@@ -150,9 +161,19 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
       )}
 
       <section className="grid grid-cols-2 gap-3">
-        <Select label={t('provider.model')} mono value={model} onChange={(m) => setModel(provider.id, m)} options={Array.from(new Set([model, ...models])).map((m) => ({ value: m, label: m }))} />
+        {provider.local && !installed?.length ? (
+          <LocalState status={localStatus} provider={provider} />
+        ) : (
+          <Select
+            label={t('provider.model')}
+            mono
+            value={model}
+            onChange={(m) => setModel(provider.id, m)}
+            options={(provider.local ? installed ?? [] : Array.from(new Set([model, ...models]))).map((m) => ({ value: m, label: m }))}
+          />
+        )}
         <Field label={t('provider.baseUrl')} value={baseUrl} placeholder={provider.baseUrl} onChange={(e) => setBaseUrl(provider.id, e.target.value)} />
-        <Field
+        {!provider.local && <Field
           className="col-span-2"
           label={t('provider.customModel')}
           value={custom}
@@ -166,14 +187,14 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
               setCustom('')
             }
           }}
-        />
+        />}
       </section>
 
       <section className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" disabled={!isTauri || !ready || fetching} onClick={() => void fetchModels()}>
-          <IconRetry size={14} className={cn(fetching && 'animate-spin')} /> {t('provider.sync')}
+        <Button variant="secondary" size="sm" disabled={(!isTauri && !provider.local) || !ready || fetching || localStatus === 'loading'} onClick={() => void fetchModels()}>
+          <IconRetry size={14} className={cn((fetching || localStatus === 'loading') && 'animate-spin')} /> {provider.local ? t('provider.detect') : t('provider.sync')}
         </Button>
-        <Button variant="secondary" size="sm" disabled={!isTauri || !ready || test.state === 'running'} onClick={() => void runTest()}>
+        <Button variant="secondary" size="sm" disabled={!isTauri || !ready || !model || test.state === 'running'} onClick={() => void runTest()}>
           {t('provider.test')}
         </Button>
         <AnimatePresence mode="wait">
@@ -201,5 +222,23 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
         )}
       </AnimatePresence>
     </motion.div>
+  )
+}
+
+/** Ollama with nothing to pick: still looking, not running, or no models pulled yet */
+function LocalState({ status, provider }: { status: string; provider: Provider }) {
+  const t = useT()
+  const offline = status === 'offline'
+  return (
+    <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-[14px] border border-dashed border-line-strong px-4 text-sm">
+      <span className={cn('text-fg-muted', status === 'loading' || status === 'idle' ? 'shimmer-text' : '')}>
+        {status === 'loading' || status === 'idle' ? t('provider.detecting') : offline ? t('provider.localOffline', { name: provider.name }) : t('provider.localEmpty', { name: provider.name })}
+      </span>
+      {(offline || status === 'ready') && (
+        <button className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-fg-muted hover:text-fg" onClick={() => void openExternal(offline ? provider.keyUrl : 'https://ollama.com/search')}>
+          {offline ? t('provider.localDownload', { name: provider.name }) : t('provider.localBrowse')} <IconExternal size={12} />
+        </button>
+      )}
+    </div>
   )
 }

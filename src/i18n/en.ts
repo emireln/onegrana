@@ -430,4 +430,12 @@ export const en = {
   'import.action': "Import statement",
   'import.balanceOn': "Balance on {date}",
   'import.owedOn': "Owed on {date}",
+  'provider.detect': "Find installed models",
+  'provider.detecting': "Looking for installed models…",
+  'provider.localOffline': "{name} isn't running on this computer",
+  'provider.localEmpty': "No models installed in {name}",
+  'provider.localDownload': "Get {name}",
+  'provider.localBrowse': "Browse models",
+  'composer.noLocalModels': "No {name} models found. Settings →",
+  'ai.err.noLocalModel': "No Ollama model found. Open Ollama, install a model and try again.",
 } as const

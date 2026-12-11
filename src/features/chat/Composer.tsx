@@ -7,6 +7,7 @@ import { Popover } from '@/components/ui/Controls'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
 import { PROVIDERS, providerById } from '@/lib/providers'
 import { useSettings } from '@/store/settings'
+import { modelOptions, resolveModel, useLocalModels } from '@/store/localModels'
 import { useChat, type ScreenContext } from '@/store/chat'
 import { cn } from '@/lib/cn'
 
@@ -104,6 +105,18 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
   const provider = providerById(providerId)
   const [browse, setBrowse] = useState(providerId)
   const browsing = providerById(browse)
+  const installed = useLocalModels((s) => s.lists)
+  const detect = useLocalModels((s) => s.detect)
+  const current = (p: typeof provider) => resolveModel(p, models[p.id], installed[p.id])
+
+  // Local runtimes: read what is installed when they are shown
+  useEffect(() => {
+    if (provider.local) void detect(provider)
+  }, [provider, detect])
+  useEffect(() => {
+    if (open && browsing.local) void detect(browsing)
+  }, [open, browsing, detect])
+  const browsingList = modelOptions(browsing, installed[browsing.id])
 
   return (
     <Popover
@@ -120,7 +133,7 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
           className="flex h-9 cursor-pointer items-center gap-2 rounded-full pr-3 pl-1.5 text-[13px] text-fg-subtle transition-colors hover:bg-surface-hover"
         >
           <ProviderLogo provider={provider} size={24} />
-          <span className="max-w-48 truncate">{models[provider.id] ?? provider.models[0]}</span>
+          <span className="max-w-48 truncate">{current(provider) || provider.name}</span>
           <IconChevronDown size={14} className={cn('text-fg-muted transition-transform', open && 'rotate-180')} />
         </button>
       }
@@ -135,7 +148,7 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
             >
               <ProviderLogo provider={p} size={24} />
               <span className="flex-1 truncate">{p.name}</span>
-              {(keyStatus[p.id] || !p.requiresKey) && <span className="size-1.5 rounded-full bg-accent" title={t('provider.keySaved')} />}
+              {(p.local ? !!installed[p.id]?.length : keyStatus[p.id] || !p.requiresKey) && <span className="size-1.5 rounded-full bg-accent" title={t('provider.keySaved')} />}
             </button>
           </li>
         ))}
@@ -145,8 +158,8 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
           <div className="label-caps">{browsing.company === 'Local' ? t('provider.local') : browsing.company}</div>
         </div>
         <ul>
-          {Array.from(new Set([models[browsing.id], ...browsing.models].filter(Boolean))).map((m) => {
-            const active = providerId === browsing.id && (models[browsing.id] ?? browsing.models[0]) === m
+          {(browsing.local ? browsingList : Array.from(new Set([models[browsing.id], ...browsingList].filter(Boolean)))).map((m) => {
+            const active = providerId === browsing.id && current(browsing) === m
             return (
               <li key={m}>
                 <button
@@ -164,6 +177,11 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
             )
           })}
         </ul>
+        {browsing.local && installed[browsing.id] && !browsingList.length && (
+          <Link to="/settings" onClick={() => setOpen(false)} className="mx-2 mt-2 block rounded-xl border border-dashed border-line-strong px-3 py-2 text-xs text-fg-muted hover:text-fg">
+            {t('composer.noLocalModels', { name: browsing.name })}
+          </Link>
+        )}
         {!keyStatus[browsing.id] && browsing.requiresKey && (
           <Link to="/settings" onClick={() => setOpen(false)} className="mx-2 mt-2 block rounded-xl border border-dashed border-line-strong px-3 py-2 text-xs text-fg-muted hover:text-fg">
             {t('composer.addKey', { name: browsing.name })}

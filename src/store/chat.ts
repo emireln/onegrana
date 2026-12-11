@@ -7,6 +7,7 @@ import { demoAnswer, streamDemo } from '@/lib/ai/demo'
 import { buildIndex } from '@/lib/aggregates'
 import { providerById } from '@/lib/providers'
 import { useLedger } from './ledger'
+import { currentModel } from './localModels'
 import { useSettings } from './settings'
 
 /** Label and detail are i18n keys (older chats stored plain English, shown as-is). */
@@ -80,7 +81,7 @@ export const useChat = create<ChatState>()(
         if (!thread || !snapshot) return
         const settings = useSettings.getState()
         const provider = providerById(settings.provider)
-        const model = settings.models[provider.id] ?? provider.models[0]
+        const model = await currentModel(provider)
         const history = thread.messages.filter((m) => m.status !== 'error' && m.content.trim()).map((m) => ({ role: m.role, content: m.content }))
         const assistantId = crypto.randomUUID()
         const started = performance.now()
@@ -126,6 +127,7 @@ export const useChat = create<ChatState>()(
           return
         }
 
+        if (!model) return finish({ status: 'error', error: 'ai.err.noLocalModel' })
         try {
           await aiApi.chat(
             {
