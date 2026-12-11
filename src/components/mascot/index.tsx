@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { lazy, Suspense, useMemo } from 'react'
+import { lazy, Suspense, useId, useMemo } from 'react'
 import type { MascotMood } from './Mascot3D'
 
 export type { MascotMood }
@@ -18,11 +18,12 @@ export function Mascot({ size = 180, mood = 'idle', className }: { size?: number
 
 /**
  * Flat Sprig for small sizes (message avatars, chips). Same silhouette as
- * the 3D one: faceted lime seed, two-leaf sprout, blinking eyes.
+ * the 3D one: round lime seed, two-leaf sprout, blinking eyes.
  */
 export function SprigAvatar({ size = 28, mood = 'idle', className }: { size?: number; mood?: MascotMood; className?: string }) {
   // Each instance blinks on its own rhythm so a column of avatars never syncs up
   const rhythm = useMemo(() => ({ every: 2.8 + Math.random() * 2.6, offset: Math.random() * 2 }), [])
+  const gid = useId().replace(/:/g, '')
   const thinking = mood === 'thinking'
   const happy = mood === 'happy'
 
@@ -35,18 +36,25 @@ export function SprigAvatar({ size = 28, mood = 'idle', className }: { size?: nu
           animate={{ rotate: thinking ? [-14, 14, -14] : [-5, 5, -5] }}
           transition={{ duration: thinking ? 0.5 : 3, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <path d="M20 10.5V5.8" stroke="#4f8a00" strokeWidth="1.7" strokeLinecap="round" />
-          <path d="M20 6 15.6 2.6 11.6 3.9 15.2 7.4Z" fill="#b8ff3d" />
-          <path d="M20 6 24.4 2.6 28.4 3.9 24.8 7.4Z" fill="#b8ff3d" />
-          <path d="M20 6 11.6 3.9" stroke="#6fb300" strokeWidth=".7" opacity=".7" />
-          <path d="M20 6 28.4 3.9" stroke="#6fb300" strokeWidth=".7" opacity=".7" />
+          <path d="M20 10.4C20 8.6 20.3 7.2 20 5.8" fill="none" stroke="#4f8a00" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M20 6C17.8 3.4 14.4 2.5 11.8 3.6 13.6 6.4 16.9 7.4 20 6Z" fill="#b9ff4a" />
+          <path d="M20 6C22.2 3.4 25.6 2.5 28.2 3.6 26.4 6.4 23.1 7.4 20 6Z" fill="#b9ff4a" />
         </motion.g>
 
-        {/* faceted body */}
-        <path d="M20 9.5 30.2 13.6 34.2 23.6 30.2 33.4 20 37.2 9.8 33.4 5.8 23.6 9.8 13.6Z" fill="#a1fc0c" />
-        <path d="M20 9.5 9.8 13.6 5.8 23.6 13 19Z" fill="#fff" opacity=".28" />
-        <path d="M34.2 23.6 30.2 33.4 20 37.2 26 30Z" fill="#0b1400" opacity=".16" />
-        <path d="M5.8 23.6 9.8 33.4 20 37.2 14 30Z" fill="#0b1400" opacity=".07" />
+        {/* round body with soft studio shading */}
+        <defs>
+          <radialGradient id={`${gid}-body`} cx="38%" cy="32%" r="78%">
+            <stop offset="0" stopColor="#d4ff7a" />
+            <stop offset=".45" stopColor="#a1fc0c" />
+            <stop offset="1" stopColor="#6cbf00" />
+          </radialGradient>
+          <radialGradient id={`${gid}-shine`} cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#fff" stopOpacity=".75" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="20" cy="23.4" r="13.6" fill={`url(#${gid}-body)`} />
+        <ellipse cx="14.6" cy="16.6" rx="4.6" ry="3" fill={`url(#${gid}-shine)`} transform="rotate(-28 14.6 16.6)" />
 
         {/* cheeks */}
         <ellipse cx="11.6" cy="26.4" rx="2.1" ry="1.2" fill="#ff8fa3" opacity=".5" />

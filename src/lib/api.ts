@@ -5,7 +5,7 @@
  */
 import type { Snapshot, Transaction } from './types'
 import type { Wire } from './providers'
-import { createSeed } from './seed'
+import { createSeed, createStarter } from './seed'
 
 export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
@@ -16,9 +16,12 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
 
 // ── Ledger ──────────────────────────────────────────────────────────────
 
-const DEMO_KEY = 'bt.demo-ledger'
+/** Browser preview keeps one demo ledger per local profile. */
+let demoUser = 'guest'
+const demoKey = () => `bt.demo-ledger:${demoUser}`
 
 function demoLoad(): Snapshot {
+  const DEMO_KEY = demoKey()
   const raw = localStorage.getItem(DEMO_KEY)
   if (raw) {
     try {
@@ -33,7 +36,7 @@ function demoLoad(): Snapshot {
 }
 
 function demoSave(snap: Snapshot) {
-  localStorage.setItem(DEMO_KEY, JSON.stringify(snap))
+  localStorage.setItem(demoKey(), JSON.stringify(snap))
 }
 
 export const ledgerApi = {
@@ -59,8 +62,147 @@ export const ledgerApi = {
       await invoke('ledger_import', { snapshot: createSeed() })
       return invoke<Snapshot>('ledger_snapshot')
     }
-    localStorage.removeItem(DEMO_KEY)
+    localStorage.removeItem(demoKey())
     return demoLoad()
+  },
+  /** Fill a brand-new profile with either the sample year or a clean slate. */
+  async initialize(sample: boolean): Promise<void> {
+    const snapshot = sample ? createSeed() : createStarter()
+    if (isTauri) return void (await invoke('ledger_import', { snapshot }))
+    demoSave(snapshot)
+  },
+}
+
+// ── Local accounts (offline) ────────────────────────────────────────────
+//
+// Desktop: profiles live in users.db, hashed with Argon2id in Rust, and each
+// profile has its own ledger database. Browser preview: profiles live in
+// localStorage, hashed with PBKDF2-SHA256 through WebCrypto.
+
+export interface User {
+  id: string
+  username: string
+  displayName: string
+  createdAt: string
+}
+
+interface DemoUser extends User {
+  salt: string
+  hash: string
+  recoverySalt: string
+  recoveryHash: string
+}
+
+const USERS_KEY = 'bt.users'
+const SESSION_KEY = 'bt.session'
+
+const b64 = (bytes: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+
+async function pbkdf2(secret: string, salt: Uint8Array): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations: 210_000 }, key, 256)
+  return b64(bits)
+}
+
+async function hashNew(secret: string) {
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  return { salt: b64(salt), hash: await pbkdf2(secret, salt) }
+}
+
+const demoUsers = (): DemoUser[] => JSON.parse(localStorage.getItem(USERS_KEY) ?? '[]')
+const saveDemoUsers = (users: DemoUser[]) => localStorage.setItem(USERS_KEY, JSON.stringify(users))
+const publicUser = ({ id, username, displayName, createdAt }: DemoUser): User => ({ id, username, displayName, createdAt })
+
+export function normalizeUsername(u: string): string {
+  return u.trim().toLowerCase()
+}
+
+export function usernameProblem(u: string): string | null {
+  const n = normalizeUsername(u)
+  if (n.length < 3) return 'At least 3 characters.'
+  if (n.length > 32) return 'At most 32 characters.'
+  if (!/^[a-z0-9._-]+$/.test(n)) return 'Letters, numbers, dots, dashes and underscores only.'
+  return null
+}
+
+const normalizeCode = (c: string) => c.replace(/[^a-z0-9]/gi, '').toUpperCase()
+
+function recoveryCode() {
+  const alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`
+}
+
+function demoStartSession(user: DemoUser, remember: boolean): User {
+  demoUser = user.id
+  localStorage.removeItem(SESSION_KEY)
+  sessionStorage.removeItem(SESSION_KEY)
+  ;(remember ? localStorage : sessionStorage).setItem(SESSION_KEY, user.id)
+  return publicUser(user)
+}
+
+export const authApi = {
+  async restore(): Promise<User | null> {
+    if (isTauri) return invoke<User | null>('auth_restore')
+    const id = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY)
+    const user = id ? demoUsers().find((u) => u.id === id) : undefined
+    if (!user) return null
+    demoUser = user.id
+    return publicUser(user)
+  },
+  async exists(username: string): Promise<boolean> {
+    if (isTauri) return invoke<boolean>('auth_exists', { username })
+    const n = normalizeUsername(username)
+    return demoUsers().some((u) => u.username === n)
+  },
+  async register(username: string, displayName: string, password: string, remember: boolean): Promise<{ user: User; recoveryCode: string }> {
+    if (isTauri) return invoke('auth_register', { username, displayName, password, remember })
+    const problem = usernameProblem(username)
+    if (problem) throw new Error(problem)
+    if (password.length < 8) throw new Error('Use at least 8 characters.')
+    const n = normalizeUsername(username)
+    const users = demoUsers()
+    if (users.some((u) => u.username === n)) throw new Error('That username is taken on this computer.')
+    const code = recoveryCode()
+    const pw = await hashNew(password)
+    const rc = await hashNew(normalizeCode(code))
+    const user: DemoUser = {
+      id: crypto.randomUUID(),
+      username: n,
+      displayName: displayName.trim() || n,
+      createdAt: new Date().toISOString(),
+      salt: pw.salt,
+      hash: pw.hash,
+      recoverySalt: rc.salt,
+      recoveryHash: rc.hash,
+    }
+    saveDemoUsers([...users, user])
+    return { user: demoStartSession(user, remember), recoveryCode: code }
+  },
+  async login(username: string, password: string, remember: boolean): Promise<User> {
+    if (isTauri) return invoke<User>('auth_login', { username, password, remember })
+    const user = demoUsers().find((u) => u.username === normalizeUsername(username))
+    if (!user || (await pbkdf2(password, unb64(user.salt))) !== user.hash) throw new Error("That password doesn't match.")
+    return demoStartSession(user, remember)
+  },
+  async reset(username: string, recoveryCode: string, newPassword: string, remember: boolean): Promise<User> {
+    if (isTauri) return invoke<User>('auth_reset', { username, recoveryCode, newPassword, remember })
+    if (newPassword.length < 8) throw new Error('Use at least 8 characters.')
+    const users = demoUsers()
+    const user = users.find((u) => u.username === normalizeUsername(username))
+    if (!user || (await pbkdf2(normalizeCode(recoveryCode), unb64(user.recoverySalt))) !== user.recoveryHash) throw new Error("That recovery code isn't right.")
+    const pw = await hashNew(newPassword)
+    Object.assign(user, pw)
+    saveDemoUsers(users)
+    return demoStartSession(user, remember)
+  },
+  async logout(): Promise<void> {
+    if (isTauri) return void (await invoke('auth_logout'))
+    localStorage.removeItem(SESSION_KEY)
+    sessionStorage.removeItem(SESSION_KEY)
+    demoUser = 'guest'
   },
 }
 

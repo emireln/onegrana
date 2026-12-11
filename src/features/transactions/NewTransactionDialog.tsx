@@ -1,9 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
-import { Field, SelectField } from '@/components/ui/Field'
+import { Field } from '@/components/ui/Field'
+import { Select } from '@/components/ui/Select'
+import { DatePicker } from '@/components/ui/DatePicker'
+import { CategoryMark, Segmented } from '@/components/ui/Controls'
+import { catColor } from '@/lib/aggregates'
 import { Button } from '@/components/ui/Button'
-import { Segmented } from '@/components/ui/Controls'
 import { useLedger } from '@/store/ledger'
 import { useUi } from '@/store/ui'
 import { useSettings } from '@/store/settings'
@@ -46,6 +49,19 @@ export function NewTransactionDialog() {
     const parents = new Set(cats.map((c) => c.parentId).filter(Boolean))
     return cats.filter((c) => c.kind === kind && !parents.has(c.id))
   }, [snapshot, kind])
+
+  const accountOptions = useMemo(
+    () => accounts.map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined, group: a.kind === 'asset' ? 'Assets' : 'Liabilities' })),
+    [accounts],
+  )
+  const categoryOptions = useMemo(() => {
+    const cats = snapshot?.categories ?? []
+    const byId = new Map(cats.map((c) => [c.id, c]))
+    return leafCategories.map((c) => {
+      const parent = c.parentId ? byId.get(c.parentId) : null
+      return { value: c.id, label: c.name, group: parent?.name, icon: <CategoryMark color={catColor(parent ?? c)} /> }
+    })
+  }, [leafCategories, snapshot])
 
   useEffect(() => {
     const preferred = kind === 'expense' ? 'acc-card' : 'acc-checking'
@@ -127,31 +143,16 @@ export function NewTransactionDialog() {
         <div className="mt-5 grid gap-3">
           <Field label={kind === 'income' ? 'From (payer)' : kind === 'transfer' ? 'Description (optional)' : 'Payee'} value={payee} onChange={(e) => setPayee(e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
-            <SelectField label={kind === 'income' ? 'Into account' : 'From account'} value={account} onChange={(e) => setAccount(e.target.value)}>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField label={kind === 'transfer' ? 'To account' : 'Category'} value={target} onChange={(e) => setTarget(e.target.value)}>
-              {kind === 'transfer'
-                ? accounts
-                    .filter((a) => a.id !== account)
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))
-                : leafCategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-            </SelectField>
+            <Select label={kind === 'income' ? 'Into account' : 'From account'} value={account} onChange={setAccount} options={accountOptions} />
+            <Select
+              label={kind === 'transfer' ? 'To account' : 'Category'}
+              value={target}
+              onChange={setTarget}
+              options={kind === 'transfer' ? accountOptions.filter((a) => a.value !== account) : categoryOptions}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DatePicker label="Date" value={date} onChange={setDate} />
             <Field label="Memo" value={memo} onChange={(e) => setMemo(e.target.value)} />
           </div>
         </div>

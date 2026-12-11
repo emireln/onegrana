@@ -95,7 +95,7 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
       open={open}
       onClose={() => setOpen(false)}
       side="top"
-      className="flex w-[420px] gap-1.5 p-1.5"
+      className="w-[420px] flex-row gap-1.5"
       anchor={
         <button
           onClick={() => {
@@ -110,7 +110,7 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
         </button>
       }
     >
-      <ul className="max-h-80 w-44 shrink-0 overflow-y-auto border-r border-line pr-1.5">
+      <ul className="min-h-0 w-44 shrink-0 overflow-y-auto border-r border-line pr-1.5">
         {PROVIDERS.map((p) => (
           <li key={p.id}>
             <button
@@ -125,7 +125,7 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
           </li>
         ))}
       </ul>
-      <div className="min-w-0 flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="px-2 pt-1.5 pb-1">
           <div className="label-caps">{browsing.company}</div>
         </div>

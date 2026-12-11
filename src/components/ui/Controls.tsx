@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { FloatingPanel } from './floating'
 import { cn, EASE, SPRING } from '@/lib/cn'
 
 // ── Segmented control with a sliding pill ──────────────────────────────
@@ -44,6 +45,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
     <button
+      type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
@@ -102,55 +104,29 @@ export function Tooltip({ label, children, side = 'right', disabled }: { label: 
   )
 }
 
-// ── Popover (anchored, click-outside to close) ─────────────────────────
+// ── Popover (anchored, collision-aware, rendered in a portal) ──────────
 
 interface PopoverProps {
   open: boolean
   onClose: () => void
   anchor: ReactNode
   children: ReactNode
-  align?: 'start' | 'end'
-  side?: 'top' | 'bottom'
+  align?: 'start' | 'center' | 'end'
+  side?: 'top' | 'bottom' | 'left' | 'right'
   className?: string
 }
 
 export function Popover({ open, onClose, anchor, children, align = 'start', side = 'bottom', className }: PopoverProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => ref.current && !ref.current.contains(e.target as Node) && onClose()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('pointerdown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open, onClose])
-
+  const ref = useRef<HTMLSpanElement>(null)
   return (
-    <div ref={ref} className="relative">
-      {anchor}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: side === 'bottom' ? -6 : 6, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.12 } }}
-            transition={{ duration: 0.25, ease: EASE }}
-            style={{ transformOrigin: `${side === 'bottom' ? 'top' : 'bottom'} ${align === 'start' ? 'left' : 'right'}` }}
-            className={cn(
-              'glass absolute z-40 min-w-56 rounded-[18px] p-1.5 shadow-[var(--shadow-pop)]',
-              side === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2',
-              align === 'start' ? 'left-0' : 'right-0',
-              className,
-            )}
-          >
-            {children}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <>
+      <span ref={ref} className="inline-flex">
+        {anchor}
+      </span>
+      <FloatingPanel open={open} onClose={onClose} anchor={ref} side={side} align={align} className={cn('min-w-56 p-1.5', className)}>
+        {children}
+      </FloatingPanel>
+    </>
   )
 }
 

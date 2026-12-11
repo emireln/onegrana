@@ -34,6 +34,8 @@ export interface Thread {
 }
 
 interface ChatState {
+  /** Local profile these threads belong to */
+  owner: string | null
   threads: Thread[]
   activeId: string | null
   inflight: string | null
@@ -133,6 +135,7 @@ export const useChat = create<ChatState>()(
       }
 
       return {
+        owner: null,
         threads: [],
         activeId: null,
         inflight: null,
@@ -178,7 +181,7 @@ export const useChat = create<ChatState>()(
     {
       name: 'bt.chat',
       version: 1,
-      partialize: (s) => ({ threads: s.threads.slice(0, 50), activeId: s.activeId }),
+      partialize: (s) => ({ owner: s.owner, threads: s.threads.slice(0, 50), activeId: s.activeId }),
       // A reload mid-stream leaves a message that will never finish.
       onRehydrateStorage: () => (state) => {
         if (!state) return
@@ -190,3 +193,24 @@ export const useChat = create<ChatState>()(
     },
   ),
 )
+
+/** Each local profile keeps its own conversations. */
+export function switchChatOwner(userId: string) {
+  const chat = useChat.getState()
+  if (chat.owner === userId) return
+  if (chat.owner) localStorage.setItem(`bt.chat:${chat.owner}`, JSON.stringify({ threads: chat.threads.slice(0, 50), activeId: chat.activeId }))
+  let saved: { threads: Thread[]; activeId: string | null } | null = null
+  try {
+    saved = JSON.parse(localStorage.getItem(`bt.chat:${userId}`) ?? 'null')
+  } catch {
+    saved = null
+  }
+  // Threads from before profiles existed go to whoever signs in first
+  const keepLegacy = chat.owner === null
+  useChat.setState({
+    owner: userId,
+    threads: saved?.threads ?? (keepLegacy ? chat.threads : []),
+    activeId: saved?.activeId ?? (keepLegacy ? chat.activeId : null),
+    draft: '',
+  })
+}

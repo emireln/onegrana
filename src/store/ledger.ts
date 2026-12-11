@@ -12,6 +12,7 @@ interface LedgerState {
   upsert: (t: Transaction) => Promise<void>
   remove: (id: string) => Promise<void>
   resetDemo: () => Promise<void>
+  clear: () => void
 }
 
 export const useLedger = create<LedgerState>((set, get) => ({
@@ -42,6 +43,7 @@ export const useLedger = create<LedgerState>((set, get) => ({
   resetDemo: async () => {
     set({ snapshot: await ledgerApi.resetDemo(), status: 'ready' })
   },
+  clear: () => set({ snapshot: null, status: 'idle', error: null }),
 }))
 
 /** Memoised read model; recomputed only when the snapshot changes. */

@@ -10,6 +10,7 @@ import { EASE } from '@/lib/cn'
 import { CommandPalette } from './CommandPalette'
 import { NAV, SETTINGS_NAV } from './nav'
 import { Sidebar } from './Sidebar'
+import { RecoveryCodeDialog } from '@/features/auth/RecoveryCodeDialog'
 
 export function AppShell() {
   const outlet = useOutlet()
@@ -79,6 +80,7 @@ export function AppShell() {
       </main>
       <CommandPalette />
       <NewTransactionDialog />
+      <RecoveryCodeDialog />
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { Field, SelectField } from '@/components/ui/Field'
+import { Field } from '@/components/ui/Field'
+import { Select } from '@/components/ui/Select'
 import { Badge } from '@/components/ui/Controls'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
 import { IconCheck, IconExternal, IconKey, IconRetry, IconShield } from '@/components/icons'
@@ -153,13 +154,7 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
       )}
 
       <section className="grid grid-cols-2 gap-3">
-        <SelectField label="Model" value={model} onChange={(e) => setModel(provider.id, e.target.value)}>
-          {Array.from(new Set([model, ...models])).map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </SelectField>
+        <Select label="Model" mono value={model} onChange={(m) => setModel(provider.id, m)} options={Array.from(new Set([model, ...models])).map((m) => ({ value: m, label: m }))} />
         <Field label="Base URL" value={baseUrl} placeholder={provider.baseUrl} onChange={(e) => setBaseUrl(provider.id, e.target.value)} />
         <Field
           className="col-span-2"

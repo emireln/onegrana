@@ -191,3 +191,17 @@ export const IconLoan = make('Loan', (
   </>
 ))
 export const IconHome = make('Home', <path d="M3 9 10 3l7 6v8H3ZM8 17v-4.5h4V17" />)
+
+export const IconLogout = make('Logout', (
+  <>
+    <path d="M8 3H4.5L3 4.5v11L4.5 17H8" />
+    <path d="M8 10h9M14 7l3 3-3 3" />
+  </>
+))
+
+export const IconUser = make('User', (
+  <>
+    <path d="M10 3 13 6 10 9 7 6Z" />
+    <path d="M3.5 17 6 12.5h8l2.5 4.5" />
+  </>
+))

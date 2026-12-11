@@ -58,3 +58,11 @@ design-references/  design study screenshots, spec and tokens
 - Money is stored as integer minor units. Every transaction's postings sum to zero.
 - The assistant gets a compact digest of the ledger as its system prompt. Nothing is sent anywhere until you ask a question with a provider you configured.
 - Provider logos come from [`@lobehub/icons-static-svg`](https://github.com/lobehub/lobe-icons) (MIT) and are trademarks of their owners.
+
+## Profiles (offline)
+
+Buckstree has local profiles instead of online accounts, so signing in works with no connection.
+
+- **Desktop:** profiles live in `users.db` in the app data folder, with passwords and recovery codes hashed with Argon2id. Each profile gets its own ledger at `profiles/<id>/ledger.db`. API keys are stored in the OS keychain per profile (`ai:<profile>:<provider>`). "Keep me signed in" remembers the profile id in the keychain.
+- **Browser preview:** profiles live in `localStorage`, hashed with PBKDF2-SHA256 through WebCrypto, with one demo ledger per profile.
+- **Lost password:** there's no server to email a reset link, so a one-time recovery code is shown at sign-up and can reset the password later.

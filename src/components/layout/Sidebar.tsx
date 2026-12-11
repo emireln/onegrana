@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { NavLink, useLocation } from 'react-router'
 import { LogoMark, Wordmark } from '@/components/brand/Logo'
-import { IconEye, IconEyeOff, IconPanel, IconSearch } from '@/components/icons'
+import { IconEye, IconEyeOff, IconPanel, IconSearch, IconLogout } from '@/components/icons'
 import { Kbd, Tooltip } from '@/components/ui/Controls'
 import { useSettings } from '@/store/settings'
+import { useAuth } from '@/store/auth'
 import { cn, SPRING } from '@/lib/cn'
 import { NAV, SETTINGS_NAV, type NavItem } from './nav'
 
@@ -11,6 +12,8 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const expanded = useSettings((s) => s.railExpanded)
   const privacy = useSettings((s) => s.privacy)
   const set = useSettings((s) => s.set)
+  const user = useAuth((s) => s.user)
+  const logout = useAuth((s) => s.logout)
   const { pathname } = useLocation()
 
   return (
@@ -48,6 +51,9 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
           {privacy ? <IconEyeOff size={18} /> : <IconEye size={18} />}
         </RailButton>
         <RailLink item={SETTINGS_NAV} expanded={expanded} active={pathname.startsWith('/settings')} />
+        <RailButton label={user ? `Sign out · ${user.username}` : 'Sign out'} expanded={expanded} onClick={() => void logout()}>
+          <IconLogout size={18} />
+        </RailButton>
         <RailButton label={expanded ? 'Collapse' : 'Expand'} expanded={expanded} onClick={() => set({ railExpanded: !expanded })}>
           <IconPanel size={18} />
         </RailButton>

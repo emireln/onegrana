@@ -10,6 +10,9 @@ import { AccountsPage } from '@/pages/Accounts'
 import { BudgetsPage } from '@/pages/Budgets'
 import { ReportsPage } from '@/pages/Reports'
 import { SettingsPage } from '@/pages/Settings'
+import { AuthPage } from '@/pages/Auth'
+import { LogoMark } from '@/components/brand/Logo'
+import { useAuth } from '@/store/auth'
 
 function useTheme() {
   const theme = useSettings((s) => s.theme)
@@ -33,8 +36,21 @@ function useTheme() {
 
 export function App() {
   const reduced = useTheme()
+  const status = useAuth((s) => s.status)
+  const restore = useAuth((s) => s.restore)
+  useEffect(() => {
+    void restore()
+  }, [restore])
+
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'user'}>
+      {status === 'checking' ? (
+        <div className="grid h-full place-items-center bg-root">
+          <LogoMark size={56} animate />
+        </div>
+      ) : status === 'signedOut' ? (
+        <AuthPage />
+      ) : (
       <HashRouter>
         <Routes>
           <Route element={<AppShell />}>
@@ -48,6 +64,7 @@ export function App() {
           </Route>
         </Routes>
       </HashRouter>
+      )}
     </MotionConfig>
   )
 }

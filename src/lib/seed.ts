@@ -196,3 +196,13 @@ export function createSeed(today = new Date()): Snapshot {
 
   return { accounts: ACCOUNTS, categories: buildCategories(), transactions, budgets: BUDGETS }
 }
+
+/** A clean slate for a new profile: the category tree and two everyday accounts. */
+export function createStarter(): Snapshot {
+  return {
+    accounts: ACCOUNTS.filter((a) => a.id === 'acc-checking' || a.id === 'acc-cash'),
+    categories: buildCategories(),
+    transactions: [],
+    budgets: [],
+  }
+}

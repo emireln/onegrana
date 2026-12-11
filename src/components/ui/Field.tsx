@@ -1,5 +1,4 @@
-import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
-import { IconChevronDown } from '@/components/icons'
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -51,23 +50,3 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field({ l
     </div>
   )
 })
-
-interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
-  label: string
-  children: ReactNode
-}
-
-export function SelectField({ label, className, children, ...rest }: SelectFieldProps) {
-  const id = useId()
-  return (
-    <div className={cn('relative flex h-[52px] items-center rounded-input border border-line bg-surface transition-colors hover:border-line-strong focus-within:border-line-strong', className)}>
-      <label htmlFor={id} className="pointer-events-none absolute top-2 left-3.5 text-[11px] text-fg-muted">
-        {label}
-      </label>
-      <select id={id} className="h-full w-full cursor-pointer appearance-none bg-transparent px-3.5 pt-4 pr-9 text-sm text-fg outline-none" {...rest}>
-        {children}
-      </select>
-      <IconChevronDown size={16} className="pointer-events-none absolute right-3 text-fg-muted" />
-    </div>
-  )
-}

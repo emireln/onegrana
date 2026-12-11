@@ -4,7 +4,7 @@ import { Page } from '@/components/layout/Page'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Segmented, Switch } from '@/components/ui/Controls'
-import { SelectField } from '@/components/ui/Field'
+import { Select } from '@/components/ui/Select'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
 import { IconDatabase, IconMonitor, IconMoon, IconSun } from '@/components/icons'
 import { LogoMark, Wordmark } from '@/components/brand/Logo'
@@ -14,6 +14,17 @@ import { isTauri, secretsApi } from '@/lib/api'
 import { useSettings, type Theme } from '@/store/settings'
 import { useLedger } from '@/store/ledger'
 import { cn, SPRING } from '@/lib/cn'
+
+const CURRENCIES = [
+  ['USD', 'US dollar'],
+  ['BRL', 'Brazilian real'],
+  ['EUR', 'Euro'],
+  ['GBP', 'British pound'],
+  ['CAD', 'Canadian dollar'],
+  ['JPY', 'Japanese yen'],
+  ['AUD', 'Australian dollar'],
+  ['CHF', 'Swiss franc'],
+] as const
 
 export function SettingsPage() {
   const s = useSettings()
@@ -86,11 +97,13 @@ export function SettingsPage() {
               <Switch checked={s.privacy} onChange={(privacy) => s.set({ privacy })} label="Hide amounts" />
             </Row>
             <Row title="Display currency" description="Used for formatting across the app.">
-              <SelectField label="Currency" value={s.currency} onChange={(e) => s.set({ currency: e.target.value })} className="w-40">
-                {['USD', 'BRL', 'EUR', 'GBP', 'CAD', 'JPY', 'AUD', 'CHF'].map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </SelectField>
+              <Select
+                variant="pill"
+                value={s.currency}
+                onChange={(currency) => s.set({ currency })}
+                className="min-w-40"
+                options={CURRENCIES.map(([code, name]) => ({ value: code, label: code, hint: name }))}
+              />
             </Row>
           </Card>
 

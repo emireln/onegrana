@@ -15,6 +15,7 @@ import { SprigAvatar } from '@/components/mascot'
 import { Page } from '@/components/layout/Page'
 import { TxnRow } from '@/features/transactions/TxnRow'
 import { useLedgerIndex } from '@/store/ledger'
+import { useAuth } from '@/store/auth'
 import { useChat } from '@/store/chat'
 import { useUi } from '@/store/ui'
 import { balanceSeries, budgetStatus, catColor, dailySpend, monthlyFlow, monthRange, paceInsight, safeToSpend, spendByGroup, viewTxn } from '@/lib/aggregates'
@@ -24,6 +25,7 @@ import { cn } from '@/lib/cn'
 type Range = '30' | '90' | '180'
 
 export function OverviewPage() {
+  const user = useAuth((s) => s.user)
   const idx = useLedgerIndex()!
   const navigate = useNavigate()
   const setNewTxn = useUi((s) => s.setNewTransaction)
@@ -71,7 +73,7 @@ export function OverviewPage() {
   return (
     <Page
       eyebrow={new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(today)}
-      title={`${greeting(today)}.`}
+      title={user ? `${greeting(today)}, ${user.displayName.split(' ')[0]}.` : `${greeting(today)}.`}
       actions={
         <>
           <Button variant="outline" size="sm" onClick={() => useUi.getState().setPalette(true)}>

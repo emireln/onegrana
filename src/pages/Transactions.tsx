@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { Page } from '@/components/layout/Page'
 import { Button } from '@/components/ui/Button'
 import { Segmented } from '@/components/ui/Controls'
+import { Select } from '@/components/ui/Select'
 import { IconClose, IconPlus, IconSearch, IconTrash } from '@/components/icons'
 import { TxnRow } from '@/features/transactions/TxnRow'
 import { useLedger, useLedgerIndex } from '@/store/ledger'
@@ -94,14 +95,13 @@ export function TransactionsPage() {
             { value: 'transfer', label: 'Transfers' },
           ]}
         />
-        <select value={account} onChange={(e) => setAccount(e.target.value)} className="h-9 cursor-pointer rounded-full border border-line bg-surface px-3.5 text-[13px] text-fg outline-none hover:border-line-strong">
-          <option value="all">All accounts</option>
-          {idx.snap.accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          variant="pill"
+          value={account}
+          onChange={setAccount}
+          className="min-w-44"
+          options={[{ value: 'all', label: 'All accounts' }, ...idx.snap.accounts.map((a) => ({ value: a.id, label: a.name, hint: a.institution ?? undefined }))]}
+        />
         <div className="ml-auto flex items-center gap-4 pr-2 text-xs text-fg-muted">
           <span>
             In <span className="money tnum text-accent-text">{formatMoney(totals.inflow, { decimals: false })}</span>

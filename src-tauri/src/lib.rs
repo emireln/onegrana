@@ -1,15 +1,25 @@
 mod ai;
+mod auth;
 mod commands;
 mod db;
 mod error;
 mod ledger;
 mod secrets;
 
+use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::Manager;
 
+/// The signed-in profile and its private ledger.
+pub struct Session {
+    pub user: auth::User,
+    pub db: rusqlite::Connection,
+}
+
 pub struct AppState {
-    pub db: Mutex<rusqlite::Connection>,
+    pub data_dir: PathBuf,
+    pub users: Mutex<rusqlite::Connection>,
+    pub session: Mutex<Option<Session>>,
     pub ai: ai::Registry,
 }
 
@@ -20,11 +30,17 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            let conn = db::open(&dir.join("buckstree.db"))?;
-            app.manage(AppState { db: Mutex::new(conn), ai: ai::Registry::default() });
+            let users = auth::open(&dir.join("users.db"))?;
+            app.manage(AppState { data_dir: dir, users: Mutex::new(users), session: Mutex::new(None), ai: ai::Registry::default() });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::auth_restore,
+            commands::auth_exists,
+            commands::auth_register,
+            commands::auth_login,
+            commands::auth_reset,
+            commands::auth_logout,
             commands::ledger_is_empty,
             commands::ledger_snapshot,
             commands::ledger_import,
