@@ -118,7 +118,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'recovery.title': 'Guarde seu código de recuperação',
   'recovery.body': 'É a única forma de redefinir sua senha. Ele só aparece uma vez.',
   'recovery.saved': 'Já guardei em um lugar seguro',
-  'recovery.continue': 'Continuar para o Buckstree',
+  'recovery.continue': 'Continuar para o onegrana',
 
   'ai.err.emptyKey': 'A chave de API está vazia.',
   'ai.err.saveKeyFirst': 'Salve uma chave de API primeiro.',
@@ -297,7 +297,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'msg.copyAnswer': 'Copiar resposta',
   'msg.regenerate': 'Gerar de novo',
   'msg.regenerateAnswer': 'Gerar a resposta de novo',
-  'mascot.label': '{name}, o assistente do Buckstree',
+  'mascot.label': '{name}, o assistente do onegrana',
   'chat.step.read_one': 'Li {count} transação',
   'chat.step.read_other': 'Li {count} transações',
   'chat.step.readDetail_one': '{count} conta, 6 meses de fluxo de caixa',

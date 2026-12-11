@@ -1,7 +1,7 @@
 /**
  * Ribbon Glow: layered light ribbons drawn in a WebGL2 fragment shader,
  * swirled by the pointer. Adapted from the "Ribbon Glow" (Originkit) panel
- * supplied for the auth screen, recoloured to the Buckstree palette and
+ * supplied for the auth screen, recoloured to the onegrana black and white and
  * trimmed to what the app needs: fixed dark ground, pauses off-screen,
  * slower under reduced motion.
  */

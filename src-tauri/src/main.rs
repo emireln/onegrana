@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    buckstree_lib::run()
+    onegrana_lib::run()
 }

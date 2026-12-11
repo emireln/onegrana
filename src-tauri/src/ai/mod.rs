@@ -76,7 +76,7 @@ impl Registry {
 fn client() -> AppResult<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))
-        .user_agent(concat!("Buckstree/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("onegrana/", env!("CARGO_PKG_VERSION")))
         .build()?)
 }
 

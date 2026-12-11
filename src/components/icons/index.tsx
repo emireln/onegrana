@@ -1,8 +1,7 @@
 /**
- * Buckstree icon set — hand-drawn on a 20px grid.
- * Faceted style: square caps, mitred joins, 45° geometry that echoes the
- * angular leaves of the Buckstree mark. Extend this file instead of pulling
- * in a stock icon library.
+ * onegrana icon set — hand-drawn on a 20px grid.
+ * Faceted style: square caps, mitred joins, 45° geometry. Extend this file
+ * instead of pulling in a stock icon library.
  */
 import type { ReactNode, SVGProps } from 'react'
 

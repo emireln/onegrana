@@ -1,4 +1,4 @@
-# Buckstree
+# onegrana
 
 Local-first personal finance for the desktop. A double-entry ledger in SQLite, animated dashboards, and an assistant that runs on **your own AI key**: OpenAI, Claude, Gemini, DeepSeek, OpenRouter, Kimi, Grok, Mistral, Groq, Qwen, Perplexity, or a local Ollama.
 
@@ -33,7 +33,7 @@ On first launch the ledger is seeded with about seven months of demo activity. R
 src/
   components/
     charts/      AreaChart · FlowBars · Donut · Heatmap · Sankey · Sparkline · Meter
-    icons/       Buckstree icon set (20px grid, square caps, 45° facets)
+    icons/       onegrana icon set (20px grid, square caps, 45° facets)
     layout/      AppShell · Sidebar rail · CommandPalette (Ctrl K)
     ui/          Button · Card · Dialog · Field · Segmented · Switch · Tooltip · Popover · rolling numbers
   features/      chat · settings · transactions
@@ -61,7 +61,7 @@ design-references/  design study screenshots, spec and tokens
 
 ## Profiles (offline)
 
-Buckstree has local profiles instead of online accounts, so signing in works with no connection.
+onegrana has local profiles instead of online accounts, so signing in works with no connection.
 
 - **Desktop:** profiles live in `users.db` in the app data folder, with passwords and recovery codes hashed with Argon2id. Each profile gets its own ledger at `profiles/<id>/ledger.db`. API keys are stored in the OS keychain per profile (`ai:<profile>:<provider>`). "Keep me signed in" remembers the profile id in the keychain.
 - **Browser preview:** profiles live in `localStorage`, hashed with PBKDF2-SHA256 through WebCrypto, with one demo ledger per profile.

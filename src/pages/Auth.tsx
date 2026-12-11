@@ -415,8 +415,8 @@ function messageOf(err: unknown) {
 function Showcase() {
   return (
     <aside className="relative hidden flex-1 p-2 lg:block">
-      <div className="relative h-full overflow-hidden rounded-[28px]" style={{ '--bt-accent-text': '#a1fc0c' } as React.CSSProperties}>
-        <RibbonGlow className="absolute inset-0" />
+      <div className="relative h-full overflow-hidden rounded-[28px]">
+        <RibbonGlow className="absolute inset-0" background="#050505" color1="#f4f4f4" color2="#5a5a5a" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-black/50 to-transparent p-10 pt-20">
           <Wordmark className="text-[26px] text-white" />
         </div>

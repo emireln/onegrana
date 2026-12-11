@@ -1,13 +1,13 @@
 [package]
-name = "buckstree"
-version = "0.5.0"
-description = "Buckstree — local-first personal finance with bring-your-own-key AI"
-authors = ["Buckstree"]
+name = "onegrana"
+version = "0.6.0"
+description = "onegrana — local-first personal finance with bring-your-own-key AI"
+authors = ["onegrana"]
 edition = "2021"
 rust-version = "1.80"
 
 [lib]
-name = "buckstree_lib"
+name = "onegrana_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

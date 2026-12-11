@@ -5,6 +5,7 @@
 use crate::error::AppResult;
 use keyring::Entry;
 
+// Kept from the Buckstree days so saved keys survive the rename
 const SERVICE: &str = "app.buckstree.desktop";
 
 fn entry(account: &str) -> AppResult<Entry> {

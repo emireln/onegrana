@@ -128,7 +128,7 @@ export const en = {
   'recovery.title': 'Save your recovery code',
   'recovery.body': 'The only way to reset your password. Shown once.',
   'recovery.saved': "I've saved it somewhere safe",
-  'recovery.continue': 'Continue to Buckstree',
+  'recovery.continue': 'Continue to onegrana',
 
   // Errors from the core
   'ai.err.emptyKey': 'The API key is empty.',
@@ -318,7 +318,7 @@ export const en = {
   'msg.copyAnswer': 'Copy answer',
   'msg.regenerate': 'Regenerate',
   'msg.regenerateAnswer': 'Regenerate answer',
-  'mascot.label': '{name}, the Buckstree assistant',
+  'mascot.label': '{name}, the onegrana assistant',
   'chat.step.read_one': 'Read {count} transaction',
   'chat.step.read_other': 'Read {count} transactions',
   'chat.step.readDetail_one': '{count} account, 6 months of cash flow',

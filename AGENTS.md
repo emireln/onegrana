@@ -1,4 +1,4 @@
-# AGENTS.md — Buckstree
+# AGENTS.md — onegrana
 
 Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + TypeScript + Vite + Tailwind v4 UI.
 
@@ -30,6 +30,11 @@ Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + Type
 - No mock or sample data. New profiles start with the category tree only (`src/lib/starter.ts`); accounts and budgets come from the user (setup wizard, Accounts, Budgets). Old sample ledgers are wiped on load.
 - Money is integer cents; double-entry postings that sum to zero.
 - Onboarding state per profile: localStorage `bt.onboarding:<userId>` = `setup` | `done` | `dismissed`.
+
+## Brand
+- The name is **onegrana**, always lowercase. The logo is a bold ring, the O of "one": `LogoMark` in `components/brand/Logo.tsx` draws it in `currentColor`.
+- Brand assets are black and white only, never the lime accent. App icons come from `src-tauri/icons/app-icon.png` via `npx tauri icon src-tauri/icons/app-icon.png -o src-tauri/icons` (delete the generated `android/` and `ios/` folders); tray and favicons are separate white/black rings.
+- Kept from the old Buckstree name on purpose, so existing data survives: the bundle identifier and keychain service `app.buckstree.desktop`, the `bt.*` storage keys and `--bt-*` tokens, and the GitHub repo name.
 
 ## Tri (mascot and assistant)
 - Tri is the lime three.js mascot in `src/components/mascot/lime.ts` (shared geometry, `dispose()` frees each WebGL context). `<Mascot>` is the live one for hero spots; `<TriAvatar>` is a cached still portrait for small sizes, so lists never open a WebGL context per row.

@@ -3,8 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ───────────────────────── Tokens ─────────────────────────
-   Surface ladder on near-black, one loud accent (the lime of the
-   Buckstree leaves), depth from steps + blur instead of shadows. */
+   Surface ladder on near-black, one loud lime accent,
+   depth from steps + blur instead of shadows. */
 :root,
 .dark {
   color-scheme: dark;

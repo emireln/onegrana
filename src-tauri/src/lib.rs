@@ -31,13 +31,13 @@ fn show_main(app: &AppHandle) {
 }
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open Buckstree", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open onegrana", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     let theme = app.get_webview_window("main").and_then(|w| w.theme().ok()).unwrap_or(Theme::Dark);
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(tray_icon(theme)?)
-        .tooltip("Buckstree")
+        .tooltip("onegrana")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -112,5 +112,5 @@ pub fn run() {
             commands::ai_cancel,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Buckstree");
+        .expect("error while running onegrana");
 }

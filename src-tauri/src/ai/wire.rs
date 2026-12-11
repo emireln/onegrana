@@ -48,8 +48,8 @@ pub fn chat_request(
             }
             let mut rb = client
                 .post(format!("{base}/chat/completions"))
-                .header("X-Title", "Buckstree")
-                .header("HTTP-Referer", "https://buckstree.app")
+                .header("X-Title", "onegrana")
+                .header("HTTP-Referer", "https://github.com/emireln/buckstree")
                 .json(&body);
             if let Some(key) = key {
                 rb = rb.bearer_auth(key);

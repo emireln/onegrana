@@ -30,8 +30,8 @@ if (lock.packages?.['']) lock.packages[''].version = next
 write('package-lock.json', JSON.stringify(lock, null, 2) + '\n')
 swap('src-tauri/tauri.conf.json', `"version": "${pkg.version}"`, `"version": "${next}"`)
 swap('src-tauri/Cargo.toml', `version = "${pkg.version}"`, `version = "${next}"`)
-// Cargo.lock: the entry right after `name = "buckstree"`
+// Cargo.lock: the entry right after `name = "onegrana"`
 const cargoLock = read('src-tauri/Cargo.lock')
-write('src-tauri/Cargo.lock', cargoLock.replace(/(name = "buckstree"\nversion = ")[^"]+"/, `$1${next}"`))
+write('src-tauri/Cargo.lock', cargoLock.replace(/(name = "onegrana"\nversion = ")[^"]+"/, `$1${next}"`))
 
 console.log(`${pkg.version} → ${next}`)

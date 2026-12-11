@@ -37,7 +37,7 @@ export function SettingsPage() {
     const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `buckstree-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `onegrana-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
