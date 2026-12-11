@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { useLocation, useNavigate, useOutlet } from 'react-router'
-import { LogoMark } from '@/components/brand/Logo'
+import { LogoMark, Wordmark } from '@/components/brand/Logo'
 import { NewTransactionDialog } from '@/features/transactions/NewTransactionDialog'
 import { useLedger } from '@/store/ledger'
 import { useSettings } from '@/store/settings'
@@ -69,6 +69,9 @@ export function AppShell() {
           <div className="grid h-full place-items-center">
             <div className="flex flex-col items-center gap-4">
               <LogoMark size={64} animate className="text-fg" />
+              <motion.div initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.9, duration: 0.5 }}>
+                <Wordmark className="text-[26px] text-fg" />
+              </motion.div>
               <p className="text-sm text-fg-muted">{status === 'error' ? `Couldn't open your ledger: ${error}` : 'Opening your ledger…'}</p>
             </div>
           </div>

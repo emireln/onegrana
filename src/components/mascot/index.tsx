@@ -1,0 +1,82 @@
+import { motion } from 'motion/react'
+import { lazy, Suspense, useMemo } from 'react'
+import type { MascotMood } from './Mascot3D'
+
+export type { MascotMood }
+export const MASCOT_NAME = 'Sprig'
+
+const Mascot3D = lazy(() => import('./Mascot3D'))
+
+/** The full 3D Sprig (hero spots). Falls back to the flat avatar while three.js loads. */
+export function Mascot({ size = 180, mood = 'idle', className }: { size?: number; mood?: MascotMood; className?: string }) {
+  return (
+    <Suspense fallback={<div className={className} style={{ width: size, height: size, display: 'grid', placeItems: 'center' }}><SprigAvatar size={size * 0.5} mood={mood} /></div>}>
+      <Mascot3D size={size} mood={mood} className={className} />
+    </Suspense>
+  )
+}
+
+/**
+ * Flat Sprig for small sizes (message avatars, chips). Same silhouette as
+ * the 3D one: faceted lime seed, two-leaf sprout, blinking eyes.
+ */
+export function SprigAvatar({ size = 28, mood = 'idle', className }: { size?: number; mood?: MascotMood; className?: string }) {
+  // Each instance blinks on its own rhythm so a column of avatars never syncs up
+  const rhythm = useMemo(() => ({ every: 2.8 + Math.random() * 2.6, offset: Math.random() * 2 }), [])
+  const thinking = mood === 'thinking'
+  const happy = mood === 'happy'
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" className={className} role="img" aria-label={MASCOT_NAME} style={{ overflow: 'visible' }}>
+      <motion.g animate={{ y: thinking ? [0, -1.2, 0] : [0, -0.6, 0] }} transition={{ duration: thinking ? 0.7 : 2.6, repeat: Infinity, ease: 'easeInOut' }}>
+        {/* sprout */}
+        <motion.g
+          style={{ transformOrigin: '20px 10px', transformBox: 'view-box' }}
+          animate={{ rotate: thinking ? [-14, 14, -14] : [-5, 5, -5] }}
+          transition={{ duration: thinking ? 0.5 : 3, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <path d="M20 10.5V5.8" stroke="#4f8a00" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M20 6 15.6 2.6 11.6 3.9 15.2 7.4Z" fill="#b8ff3d" />
+          <path d="M20 6 24.4 2.6 28.4 3.9 24.8 7.4Z" fill="#b8ff3d" />
+          <path d="M20 6 11.6 3.9" stroke="#6fb300" strokeWidth=".7" opacity=".7" />
+          <path d="M20 6 28.4 3.9" stroke="#6fb300" strokeWidth=".7" opacity=".7" />
+        </motion.g>
+
+        {/* faceted body */}
+        <path d="M20 9.5 30.2 13.6 34.2 23.6 30.2 33.4 20 37.2 9.8 33.4 5.8 23.6 9.8 13.6Z" fill="#a1fc0c" />
+        <path d="M20 9.5 9.8 13.6 5.8 23.6 13 19Z" fill="#fff" opacity=".28" />
+        <path d="M34.2 23.6 30.2 33.4 20 37.2 26 30Z" fill="#0b1400" opacity=".16" />
+        <path d="M5.8 23.6 9.8 33.4 20 37.2 14 30Z" fill="#0b1400" opacity=".07" />
+
+        {/* cheeks */}
+        <ellipse cx="11.6" cy="26.4" rx="2.1" ry="1.2" fill="#ff8fa3" opacity=".5" />
+        <ellipse cx="28.4" cy="26.4" rx="2.1" ry="1.2" fill="#ff8fa3" opacity=".5" />
+
+        {/* eyes */}
+        <motion.g animate={{ x: thinking ? 1.2 : 0, y: thinking ? -1.6 : 0 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
+          {[15, 25].map((cx) => (
+            <motion.g
+              key={cx}
+              style={{ transformOrigin: `${cx}px 22.5px`, transformBox: 'view-box' }}
+              animate={{ scaleY: happy ? 0.45 : [1, 1, 0.08, 1, 1] }}
+              transition={happy ? { duration: 0.2 } : { duration: rhythm.every, times: [0, 0.9, 0.94, 0.98, 1], repeat: Infinity, delay: rhythm.offset }}
+            >
+              <rect x={cx - 2.1} y="19.4" width="4.2" height="6.2" rx="2.1" fill="#0b1400" />
+              <circle cx={cx + 0.8} cy="21" r=".9" fill="#fff" />
+            </motion.g>
+          ))}
+        </motion.g>
+
+        {/* mouth */}
+        <motion.path
+          d={happy ? 'M16.6 28.6 Q20 32.4 23.4 28.6' : thinking ? 'M18.4 29.6 Q20 30.4 21.6 29.6' : 'M17.4 28.8 Q20 31.4 22.6 28.8'}
+          animate={{ d: happy ? 'M16.6 28.6 Q20 32.4 23.4 28.6' : thinking ? 'M18.4 29.6 Q20 30.4 21.6 29.6' : 'M17.4 28.8 Q20 31.4 22.6 28.8' }}
+          fill="none"
+          stroke="#0b1400"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+      </motion.g>
+    </svg>
+  )
+}

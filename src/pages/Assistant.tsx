@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { LogoMark } from '@/components/brand/Logo'
+import { Mascot, MASCOT_NAME } from '@/components/mascot'
 import { IconPlus, IconTrash } from '@/components/icons'
 import { Composer } from '@/features/chat/Composer'
 import { AssistantMessage, UserBubble } from '@/features/chat/MessageView'
@@ -23,6 +23,7 @@ export function AssistantPage() {
   const remove = useChat((s) => s.remove)
   const send = useChat((s) => s.send)
   const retry = useChat((s) => s.retry)
+  const draft = useChat((s) => s.draft)
   const [keyStatus, setKeyStatus] = useState<Record<string, boolean>>({})
   const thread = threads.find((t) => t.id === activeId) ?? null
 
@@ -72,8 +73,13 @@ export function AssistantPage() {
         <AnimatePresence mode="wait" initial={false}>
           {!thread ? (
             <motion.div key="empty" className="flex flex-1 flex-col items-center justify-center px-8 pb-24" exit={{ opacity: 0, y: -10, filter: 'blur(6px)', transition: { duration: 0.2 } }}>
-              <LogoMark size={56} animate className="text-fg" />
-              <motion.h1 initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.5, duration: 0.6, ease: EASE }} className="mt-6 text-center text-[30px] font-semibold tracking-[-0.03em] text-fg">
+              <motion.div initial={{ opacity: 0, scale: 0.6, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 14 }}>
+                <Mascot size={176} mood={draft.trim() ? 'happy' : 'idle'} />
+              </motion.div>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="font-display -mt-1 text-[13px] font-medium tracking-[0.02em] text-accent-text">
+                Hi, I'm {MASCOT_NAME}
+              </motion.div>
+              <motion.h1 initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.5, duration: 0.6, ease: EASE }} className="mt-3 text-center text-[30px] font-semibold tracking-[-0.03em] text-fg">
                 What do you want to know about your money?
               </motion.h1>
               <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="mt-2 text-sm text-fg-muted">

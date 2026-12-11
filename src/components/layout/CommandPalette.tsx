@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Dialog } from '@/components/ui/Dialog'
 import { Kbd } from '@/components/ui/Controls'
-import { IconEye, IconMoon, IconPlus, IconSearch, IconSprout, IconSun } from '@/components/icons'
+import { IconEye, IconMoon, IconPlus, IconSearch, IconSun } from '@/components/icons'
+import { SprigAvatar } from '@/components/mascot'
 import { useSettings } from '@/store/settings'
 import { useChat } from '@/store/chat'
 import { useUi } from '@/store/ui'
@@ -81,8 +82,8 @@ export function CommandPalette() {
                   })
                 }
               >
-                <IconSprout size={17} className="text-accent-text" />
-                <span className="truncate">Ask “{query}”</span>
+                <SprigAvatar size={20} />
+                <span className="truncate">Ask Sprig “{query}”</span>
               </Command.Item>
             </Command.Group>
           )}

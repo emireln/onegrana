@@ -91,7 +91,7 @@ export const useChat = create<ChatState>()(
         await wait(260)
         addStep({ label: 'Compared against your usual pace', detail: 'Month-to-date vs the previous 3 months' })
         await wait(200)
-        addStep({ label: `Asking ${provider.name}`, detail: isTauri ? model : 'Demo mode · answered locally' })
+        addStep({ label: 'Writing the answer', detail: isTauri ? undefined : 'Demo mode · answered locally' })
 
         let gotText = false
         const onDelta = (text: string) => {

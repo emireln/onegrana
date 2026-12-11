@@ -105,6 +105,7 @@
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-display: "Unbounded Variable", "Geist Variable", ui-sans-serif, sans-serif;
 
   --color-root: var(--bt-root);
   --color-canvas: var(--bt-background);

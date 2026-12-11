@@ -4,7 +4,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Link } from 'react-router'
 import { IconCheck, IconChevronDown, IconCopy, IconInfo, IconRetry } from '@/components/icons'
-import { ProviderLogo } from '@/components/ui/ProviderLogo'
+import { MASCOT_NAME, SprigAvatar } from '@/components/mascot'
 import { Tooltip } from '@/components/ui/Controls'
 import { providerById } from '@/lib/providers'
 import type { Message } from '@/store/chat'
@@ -43,8 +43,8 @@ export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boole
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="group">
       <div className="mb-2.5 flex items-center gap-2.5">
-        <ProviderLogo provider={provider} size={26} />
-        <span className="font-mono text-[11px] text-fg-muted">{m.model}</span>
+        <SprigAvatar size={30} mood={working ? 'thinking' : 'idle'} />
+        <span className="font-display text-[13px] font-semibold tracking-[-0.01em] text-fg">{MASCOT_NAME}</span>
         {m.status === 'thinking' ? (
           <span className="flex items-center gap-2">
             <Matrix />
@@ -86,7 +86,7 @@ export function AssistantMessage({ m, last, onRetry }: { m: Message; last: boole
         <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-1 flex items-start gap-3 rounded-[16px] border border-expense/25 bg-expense/8 px-4 py-3 text-[13px]">
           <IconInfo size={16} className="mt-0.5 shrink-0 text-expense" />
           <div className="min-w-0 flex-1">
-            <div className="font-medium text-fg">{provider.name} couldn't answer</div>
+            <div className="font-medium text-fg">{MASCOT_NAME} couldn't reach {provider.name}</div>
             <div className="mt-0.5 break-words text-fg-muted">{m.error}</div>
             <div className="mt-2 flex gap-3">
               <button onClick={onRetry} className="cursor-pointer text-fg underline-offset-4 hover:underline">

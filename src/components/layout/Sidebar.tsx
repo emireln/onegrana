@@ -25,7 +25,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         <AnimatePresence>
           {expanded && (
             <motion.span initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }} transition={{ duration: 0.2 }}>
-              <Wordmark className="text-[17px] text-fg" />
+              <Wordmark className="text-[16px] text-fg" />
             </motion.span>
           )}
         </AnimatePresence>
@@ -66,7 +66,6 @@ function RailLink({ item, expanded, active }: { item: NavItem; expanded: boolean
         {active && <motion.span layoutId="rail-active" className="absolute inset-0 rounded-full bg-surface-hover" transition={SPRING} />}
         <span className="relative z-10 grid size-[18px] shrink-0 place-items-center">
           <Icon size={18} />
-          {active && <motion.span layoutId="rail-dot" className="absolute -left-[11px] h-3.5 w-[3px] rounded-full bg-accent" transition={SPRING} />}
         </span>
         <AnimatePresence>
           {expanded && (
@@ -87,7 +86,7 @@ function RailButton({ label, hint, expanded, onClick, children }: { label: strin
         <span className="grid size-[18px] shrink-0 place-items-center">{children}</span>
         <AnimatePresence>
           {expanded && (
-            <motion.span className="flex flex-1 items-center justify-between truncate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+            <motion.span className="flex flex-1 items-center justify-between gap-2 truncate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
               {label}
               {hint}
             </motion.span>

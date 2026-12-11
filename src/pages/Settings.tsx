@@ -7,7 +7,7 @@ import { Segmented, Switch } from '@/components/ui/Controls'
 import { SelectField } from '@/components/ui/Field'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
 import { IconDatabase, IconMonitor, IconMoon, IconSun } from '@/components/icons'
-import { LogoMark } from '@/components/brand/Logo'
+import { LogoMark, Wordmark } from '@/components/brand/Logo'
 import { ProviderPanel } from '@/features/settings/ProviderPanel'
 import { PROVIDERS, providerById } from '@/lib/providers'
 import { isTauri, secretsApi } from '@/lib/api'
@@ -112,7 +112,7 @@ export function SettingsPage() {
             <div className="mt-4 flex items-center gap-3 rounded-[16px] border border-line-muted bg-canvas/60 p-4">
               <LogoMark size={36} className="text-fg" />
               <div className="text-xs text-fg-muted">
-                <div className="text-[13px] font-medium text-fg">Buckstree 0.1.0</div>
+                <div className="flex items-baseline gap-2 text-fg"><Wordmark className="text-[15px]" /><span className="font-mono text-[11px] text-fg-muted">v0.1.0</span></div>
                 Local-first finance. Provider logos are trademarks of their owners.
               </div>
             </div>

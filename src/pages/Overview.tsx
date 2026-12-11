@@ -10,7 +10,8 @@ import { FlowBars } from '@/components/charts/FlowBars'
 import { Donut } from '@/components/charts/Donut'
 import { Heatmap } from '@/components/charts/Heatmap'
 import { Meter, Sparkline } from '@/components/charts/Mini'
-import { IconArrowUpRight, IconPlus, IconSprout, IconTrendDown, IconTrendUp } from '@/components/icons'
+import { IconArrowUpRight, IconPlus, IconTrendDown, IconTrendUp } from '@/components/icons'
+import { SprigAvatar } from '@/components/mascot'
 import { Page } from '@/components/layout/Page'
 import { TxnRow } from '@/features/transactions/TxnRow'
 import { useLedgerIndex } from '@/store/ledger'
@@ -146,9 +147,7 @@ export function OverviewPage() {
             transition={{ delay: 0.2, duration: 0.5 }}
             className="col-span-12 flex items-center gap-4 rounded-card border border-line-muted bg-surface/70 py-3.5 pr-3.5 pl-5 md:col-span-6 xl:col-span-12"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-subtle text-accent-text">
-              <IconSprout size={18} />
-            </span>
+            <SprigAvatar size={38} className="shrink-0" />
             <p className="min-w-0 flex-1 text-[14px] text-fg-subtle">
               {mover.delta > 0 ? (
                 <>

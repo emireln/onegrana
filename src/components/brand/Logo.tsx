@@ -62,10 +62,11 @@ export function LogoMark({ size = 28, animate = false, className }: LogoProps) {
   )
 }
 
+/** "buckstree" set in Unbounded — wide, geometric, a little playful. */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={className} style={{ fontWeight: 600, letterSpacing: '-0.03em' }}>
-      buckstree
+    <span className={className} style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1 }}>
+      bucks<span style={{ color: 'var(--bt-accent-text)' }}>tree</span>
     </span>
   )
 }
