@@ -1,0 +1,22 @@
+# deps & builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# tauri / rust
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log

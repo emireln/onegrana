@@ -1,0 +1,214 @@
+/* Buckstree starter tokens, derived from the Pierre/FelineUI teardown (see PIERRE-DESIGN-SPEC.md).
+   The accent is left as a placeholder (--bt-accent) so Buckstree can pick its own brand color. */
+
+:root,
+.dark {
+  /* Surfaces: near-black ladder */
+  --bt-root: #000000;
+  --bt-background: #09090b;
+  --bt-surface: #18181b;
+  --bt-surface-hover: #27272a;
+  --bt-surface-pressed: #3f3f46;
+  --bt-glass: rgba(0, 0, 0, 0.4);
+  --bt-overlay: rgba(0, 0, 0, 0.3);
+
+  /* Borders */
+  --bt-border-muted: #18181b;
+  --bt-border: #27272a;
+  --bt-border-strong: #52525b;
+  --bt-border-glass: rgba(255, 255, 255, 0.1);
+
+  /* Text */
+  --bt-fg: #fafafa;
+  --bt-fg-muted: #a1a1aa;
+  --bt-fg-subtle: #d4d4d8;
+  --bt-fg-disabled: #52525b;
+  --bt-fg-inverted: #09090b;
+
+  /* Primary action = white pill */
+  --bt-primary: #fafafa;
+  --bt-primary-hover: #f4f4f5;
+  --bt-primary-fg: #18181b;
+
+  /* Brand accent: PLACEHOLDER, choose Buckstree's own (Pierre uses #cfff04 lime) */
+  --bt-accent: #cfff04;
+  --bt-accent-hover: #e4ff50;
+  --bt-accent-subtle: #243400;
+  --bt-accent-border: #536d07;
+
+  /* Semantic */
+  --bt-income: #34d399;          /* emerald-400 */
+  --bt-income-subtle: rgba(16, 185, 129, 0.2);
+  --bt-expense: #ef4444;
+  --bt-expense-hover: #f87171;
+  --bt-expense-subtle: #450a0a;
+  --bt-expense-border: #991b1b;
+  --bt-warning: #f59e0b;
+  --bt-warning-subtle: #451a03;
+  --bt-warning-border: #92400e;
+  --bt-focus-ring: 0 0 0 2px var(--bt-background), 0 0 0 4px #d4d4d8;
+
+  /* Category palette (solid / foreground-on-solid) */
+  --cat-food: #f97316;           --cat-food-fg: #431407;
+  --cat-transport: #f59e0b;      --cat-transport-fg: #451a03;
+  --cat-housing: #6366f1;        --cat-housing-fg: #1e1b4b;
+  --cat-shopping: #ec4899;       --cat-shopping-fg: #500724;
+  --cat-leisure: #3b82f6;        --cat-leisure-fg: #172554;
+  --cat-health: #10b981;         --cat-health-fg: #042f2e;
+  --cat-education: #06b6d4;      --cat-education-fg: #083344;
+  --cat-digital: #a855f7;        --cat-digital-fg: #3b0764;
+  --cat-insurance: #64748b;      --cat-insurance-fg: #020617;
+  --cat-donations: #d946ef;      --cat-donations-fg: #4a044e;
+  --cat-gambling: #ef4444;       --cat-gambling-fg: #450a0a;
+  --cat-other: #71717a;          --cat-other-fg: #09090b;
+
+  /* Typography */
+  --bt-font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --bt-font-mono: "Geist Mono", ui-monospace, monospace;
+  --bt-text-display: 48px;  --bt-leading-display: 48px;
+  --bt-text-h1: 30px;       --bt-leading-h1: 36px;
+  --bt-text-h2: 24px;       --bt-leading-h2: 32px;
+  --bt-text-h3: 20px;       --bt-leading-h3: 28px;
+  --bt-text-lg: 18px;       --bt-leading-lg: 24px;
+  --bt-text-body: 16px;     --bt-leading-body: 24px;
+  --bt-text-small: 14px;    --bt-leading-small: 20px;
+  --bt-text-caption: 12px;  --bt-leading-caption: 20px;
+  --bt-tracking-tight: -0.025em;
+
+  /* Spacing (4px grid) */
+  --bt-space-1: 4px;  --bt-space-2: 8px;  --bt-space-3: 12px; --bt-space-4: 16px;
+  --bt-space-5: 20px; --bt-space-6: 24px; --bt-space-8: 32px; --bt-space-10: 40px;
+  --bt-space-12: 48px;
+
+  /* Radius */
+  --bt-radius-control: 9999px;  /* buttons, tabs, chips, badges */
+  --bt-radius-input: 12px;
+  --bt-radius-inset: 16px;
+  --bt-radius-card: 24px;
+  --bt-radius-dialog: 32px;
+  --bt-radius-icon-btn: 8px;
+
+  /* Sizes */
+  --bt-control-h: 40px;
+  --bt-input-h: 48px;
+  --bt-sidebar-rail: 56px;
+  --bt-sidebar-expanded: 256px;
+  --bt-content-chat: 768px;
+
+  /* Glass */
+  --bt-blur-pill: 4px;
+  --bt-blur-overlay: 12px;
+  --bt-blur-popover: 24px;
+  --bt-blur-composer: 40px;
+
+  /* Motion */
+  --bt-dur-micro: 80ms;
+  --bt-dur-quick: 150ms;
+  --bt-dur-fast: 250ms;
+  --bt-dur-medium: 350ms;
+  --bt-dur-slow: 400ms;
+  --bt-dur-very-slow: 500ms;
+  --bt-stagger: 40ms;
+  --bt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bt-ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --bt-press-sm: 0.95;
+  --bt-press-md: 0.97;
+  --bt-press-lg: 0.99;
+  --bt-blur-sm: 2px;
+  --bt-blur-md: 3px;
+  --bt-blur-lg: 8px;
+
+  /* Charts */
+  --bt-chart-line: 1.5px;
+  --bt-chart-area-opacity: 0.22;
+  --bt-chart-muted-opacity: 0.3;
+  --bt-donut-thickness: 12;
+}
+
+.light {
+  --bt-root: #ffffff;
+  --bt-background: #fafafa;
+  --bt-surface: #f4f4f5;
+  --bt-surface-hover: #e4e4e7;
+  --bt-surface-pressed: #d4d4d8;
+  --bt-border-muted: #f4f4f5;
+  --bt-border: #e4e4e7;
+  --bt-border-strong: #d4d4d8;
+  --bt-fg: #09090b;
+  --bt-fg-muted: #52525b;
+  --bt-fg-disabled: #a1a1aa;
+  --bt-fg-inverted: #ffffff;
+  --bt-primary: #18181b;
+  --bt-primary-hover: #27272a;
+  --bt-primary-fg: #fafafa;
+  --bt-accent: #8bb800;
+  --bt-expense: #dc2626;
+  --bt-warning: #d97706;
+  --bt-overlay: rgba(255, 255, 255, 0.3);
+}
+
+/* Signature motion primitives */
+@keyframes bt-widget-in {
+  from { opacity: 0; transform: translateY(12px); filter: blur(8px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+@keyframes bt-item-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes bt-text-in {
+  from { opacity: 0; filter: blur(2px); }
+  to   { opacity: 1; filter: none; }
+}
+@keyframes bt-dialog-pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes bt-num-pop-in {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.7); filter: blur(1.2px); }
+  65%  { opacity: 1; transform: translateY(0) scale(1.03); filter: none; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes bt-shake {
+  0%, 100% { transform: translateX(0); }
+  28% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  78% { transform: translateX(-4px); }
+}
+@keyframes bt-wipe-x {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0); }
+}
+
+/* AI streaming: 4x4 dot-matrix loader, shimmer status text, step done-pop, star-border CTA */
+@keyframes bt-matrix-pulse {
+  0%, 45%, 100% { opacity: 0.28; transform: scale(0.85); }
+  15%           { opacity: 1;    transform: scale(1); }
+}
+@keyframes bt-shimmer-sweep {
+  from { background-position: 110% 0; }
+  to   { background-position: -110% 0; }
+}
+@keyframes bt-done-pop {
+  0%   { opacity: 0; filter: blur(2px); transform: scale(0.25); }
+  55%  { opacity: 1; filter: none; transform: translateY(-3px) scale(1.09); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes bt-star-bottom { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(-100%, 0); opacity: 0; } }
+@keyframes bt-star-top    { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(100%, 0);  opacity: 0; } }
+
+.bt-matrix { display: inline-grid; grid-template-columns: repeat(4, 4px); gap: 2px; }
+.bt-matrix > i { width: 4px; height: 4px; border-radius: 1px; background: currentColor; opacity: 0.28;
+  animation: bt-matrix-pulse 1.2s linear infinite; }
+.bt-shimmer-text {
+  background: linear-gradient(90deg, var(--bt-fg-muted) 0%, var(--bt-fg) 50%, var(--bt-fg-muted) 100%);
+  background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: bt-shimmer-sweep 2s linear infinite;
+}
+
+.bt-pressable { transition: transform var(--bt-dur-quick) var(--bt-ease); }
+.bt-pressable:active { transform: scale(var(--bt-press-md)); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
