@@ -20,6 +20,8 @@ export interface StatementRow {
   categoryId: string | null
   /** The bank's own id for the line, when it has one */
   ref: string | null
+  /** Running account balance after this line, in cents, when the file has one */
+  balance?: number | null
 }
 
 export interface Statement {
@@ -27,6 +29,8 @@ export interface Statement {
   institution: string | null
   /** 'ai' when Tri read it, 'local' for the built-in reader */
   reader: 'ai' | 'local'
+  /** Balance at the end of the statement (holder's side, cents), when the file states it */
+  endingBalance: number | null
 }
 
 // ── Reading the file ────────────────────────────────────────────────────
@@ -134,6 +138,23 @@ export function parseDate(raw: string, dayFirst = true): string | null {
   return null
 }
 
+/**
+ * Day-first or month-first for a whole column. Any part above 12 settles it;
+ * otherwise the reading with the shorter span wins, since a statement covers
+ * days or weeks (10/12, 09/12, 08/12 is three days, not three months).
+ */
+export function dateOrder(values: string[], fallback: boolean): boolean {
+  const pairs = values.map((v) => v.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/)).filter((m): m is RegExpMatchArray => !!m)
+  if (pairs.some((m) => +m[1] > 12)) return true
+  if (pairs.some((m) => +m[2] > 12)) return false
+  const span = (dayFirst: boolean) => {
+    const times = pairs.map((m) => Date.parse(parseDate(m[0], dayFirst) ?? '')).filter(Number.isFinite)
+    return times.length ? Math.max(...times) - Math.min(...times) : 0
+  }
+  const [d, m] = [span(true), span(false)]
+  return d === m ? fallback : d < m
+}
+
 function iso(y: number, mo: number, d: number) {
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1990 || y > 2100) return null
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
@@ -217,6 +238,7 @@ const H = {
   credit: /^(cr[eé]dito|credit|entrada|deposit|money in|valor cr[eé]dito)$/,
   description: /^(descri[cç][aã]o|description|hist[oó]rico|memo|lan[cç]amento|detalhes|details|estabelecimento|title|t[ií]tulo|narrative|payee|nome)$/,
   ref: /^(identificador|id|ref|reference|refer[eê]ncia|documento|n[uú]mero|transaction id|fitid)$/,
+  balance: /^(saldo|balance|running balance|available balance|saldo (final|atual|apos|ap[oó]s lan[cç]amento|do dia|disponivel|dispon[ií]vel))$/,
 }
 
 export function readLocally(rows: string[][], categories: Category[], dayFirst: boolean): StatementRow[] {
@@ -235,6 +257,7 @@ export function readLocally(rows: string[][], categories: Category[], dayFirst: 
   const creditCol = col(H.credit)
   let descCol = col(H.description)
   const refCol = col(H.ref)
+  const balanceCol = col(H.balance)
 
   // No header: infer from the values in the first rows
   const sample = body.slice(0, 30)
@@ -247,13 +270,15 @@ export function readLocally(rows: string[][], categories: Category[], dayFirst: 
     let longest = -1
     let len = 0
     for (let i = 0; i < width; i++) {
-      if (i === dateCol || i === amountCol || i === refCol) continue
+      if (i === dateCol || i === amountCol || i === refCol || i === balanceCol) continue
       const avg = sample.reduce((s, r) => s + (r[i]?.length ?? 0), 0) / Math.max(1, sample.length)
       if (avg > len) [longest, len] = [i, avg]
     }
     descCol = longest
   }
   if (dateCol < 0 || (amountCol < 0 && debitCol < 0 && creditCol < 0)) return []
+
+  dayFirst = dateOrder(body.map((r) => r[dateCol] ?? ''), dayFirst)
 
   const out: StatementRow[] = []
   for (const r of body) {
@@ -265,7 +290,15 @@ export function readLocally(rows: string[][], categories: Category[], dayFirst: 
     if (!amount) continue
     const description = (descCol >= 0 ? r[descCol] : '') || '—'
     const payee = cleanPayee(description)
-    out.push({ date, amount, description, payee, categoryId: guessCategory(payee, description, amount, categories), ref: refCol >= 0 ? r[refCol] || null : null })
+    out.push({
+      date,
+      amount,
+      description,
+      payee,
+      categoryId: guessCategory(payee, description, amount, categories),
+      ref: refCol >= 0 ? r[refCol] || null : null,
+      balance: balanceCol >= 0 ? parseMoney(r[balanceCol] ?? '') : null,
+    })
   }
   return out
 }
@@ -286,7 +319,7 @@ function systemPrompt(categories: Category[], account: Account | null) {
   return [
     `You read bank and credit card statement exports (CSV, any bank, any language, any column layout) and turn them into clean transactions for a personal finance app.`,
     `Reply with JSON only, no prose and no code fences, in exactly this shape:`,
-    `{"institution": string|null, "rows": [{"date": "YYYY-MM-DD", "amount": number, "description": string, "payee": string, "categoryId": string|null, "ref": string|null}]}`,
+    `{"institution": string|null, "endingBalance": number|null, "rows": [{"date": "YYYY-MM-DD", "amount": number, "description": string, "payee": string, "categoryId": string|null, "ref": string|null, "balance": number|null}]}`,
     ``,
     `Rules:`,
     `- One row per real transaction. Skip headers, balances (saldo), totals, subtotals and empty lines. Never invent or merge rows.`,
@@ -296,6 +329,8 @@ function systemPrompt(categories: Category[], account: Account | null) {
     `- payee: the merchant, company or person, short and readable in normal capitalisation ("Luxtel Internet", "iFood", "Maria Souza"). Drop transfer boilerplate, tax ids (CPF/CNPJ), bank names, agency and account numbers.`,
     `- categoryId: the best id from the list below for this transaction, or null if unsure. Income needs an income category, spending an expense one.`,
     `- ref: the bank's transaction id column if there is one, else null.`,
+    `- balance: the running account balance after this row if the file has a balance column (saldo), else null. Same sign rule as amount: for credit cards, money owed is negative.`,
+    `- endingBalance: the closing balance the file states (e.g. "Saldo final", "Closing balance"), signed the same way, else null.`,
     `- institution: the bank or card issuer if the file makes it clear (e.g. "Nubank"), else null.`,
     account ? `- The file belongs to the account "${account.name}" (${account.subtype}${account.institution ? `, ${account.institution}` : ''}).` : '',
     ``,
@@ -306,7 +341,7 @@ function systemPrompt(categories: Category[], account: Account | null) {
     .join('\n')
 }
 
-function extractJson(text: string): { institution?: string | null; rows?: unknown[] } {
+function extractJson(text: string): { institution?: string | null; endingBalance?: unknown; rows?: unknown[] } {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
   if (start < 0 || end < start) throw new Error('import.err.unreadable')
@@ -322,7 +357,8 @@ function coerceRow(raw: unknown, categories: Set<string>): StatementRow | null {
   const description = String(r.description ?? '').trim() || String(r.payee ?? '—')
   const payee = String(r.payee ?? '').trim() || cleanPayee(description)
   const categoryId = typeof r.categoryId === 'string' && categories.has(r.categoryId) ? r.categoryId : null
-  return { date, amount, description, payee, categoryId, ref: typeof r.ref === 'string' && r.ref ? r.ref : null }
+  const balance = typeof r.balance === 'number' ? Math.round(r.balance * 100) : typeof r.balance === 'string' ? parseMoney(r.balance) : null
+  return { date, amount, description, payee, categoryId, ref: typeof r.ref === 'string' && r.ref ? r.ref : null, balance }
 }
 
 export async function readWithAi(text: string, categories: Category[], account: Account | null, onProgress: (done: number, total: number) => void, signal: { cancelled: boolean }): Promise<Statement> {
@@ -337,6 +373,7 @@ export async function readWithAi(text: string, categories: Category[], account: 
   const system = systemPrompt(categories, account)
   const rows: StatementRow[] = []
   let institution: string | null = null
+  let stated: number | null = null
   onProgress(0, chunks.length)
   for (let i = 0; i < chunks.length; i++) {
     if (signal.cancelled) break
@@ -344,6 +381,7 @@ export async function readWithAi(text: string, categories: Category[], account: 
     const reply = await complete(system, `${note}\n\nStatement file:\n\n${chunks[i]}`.trim(), { signal })
     const json = extractJson(reply)
     institution ??= typeof json.institution === 'string' && json.institution ? json.institution : null
+    if (typeof json.endingBalance === 'number') stated = Math.round(json.endingBalance * 100)
     for (const raw of json.rows ?? []) {
       const row = coerceRow(raw, known)
       if (row) rows.push({ ...row, categoryId: row.categoryId ?? guessCategory(row.payee, row.description, row.amount, categories) })
@@ -358,7 +396,41 @@ export async function readWithAi(text: string, categories: Category[], account: 
     seen.add(key)
     return true
   })
-  return { rows: unique, institution, reader: 'ai' }
+  return { rows: unique, institution, reader: 'ai', endingBalance: stated ?? endingBalance(unique) }
+}
+
+/**
+ * Balance after the statement's last transaction, from the running balance
+ * column. Files list oldest-first or newest-first; the order of the rows on
+ * the last day tells which one closed the day.
+ */
+export function endingBalance(rows: StatementRow[]): number | null {
+  const withBalance = rows.filter((r) => typeof r.balance === 'number')
+  if (!withBalance.length) return null
+  const ascending = rows[0].date <= rows[rows.length - 1].date
+  const last = withBalance.reduce((max, r) => (r.date > max ? r.date : max), withBalance[0].date)
+  const sameDay = withBalance.filter((r) => r.date === last)
+  return (ascending ? sameDay[sameDay.length - 1] : sameDay[0]).balance ?? null
+}
+
+/** Last date in the statement. */
+export function statementEnd(rows: StatementRow[]): string {
+  return rows.reduce((max, r) => (r.date > max ? r.date : max), rows[0]?.date ?? '')
+}
+
+/**
+ * Starting balance that makes the account read `target` at the end of
+ * `endDate`, counting every posting already in the ledger plus the ones
+ * being imported (which replace any copies with the same id).
+ */
+export function openingBalanceFor(accountId: string, target: number, endDate: string, existing: Transaction[], incoming: Transaction[]): number {
+  const replaced = new Set(incoming.map((t) => t.id))
+  let sum = 0
+  for (const t of [...existing.filter((x) => !replaced.has(x.id)), ...incoming]) {
+    if (t.date > endDate) continue
+    for (const p of t.postings) if (p.accountId === accountId) sum += p.amount
+  }
+  return target - sum
 }
 
 /** Institution from the file name, e.g. "NU_7574…csv" → Nubank. */

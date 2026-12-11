@@ -37,7 +37,7 @@ Offline-first personal-finance desktop app. Tauri 2 + Rust core, React 19 + Type
 
 ## Merchants and statement import
 - Brand logos live in `src/assets/merchants/*.webp` with `src/lib/merchant-catalog.json` (slug, name, aliases, category). `findMerchant(payee)` matches whole words; short or everyday-word names only match at the start of the payee. New logo: add the webp and a catalog row.
-- `src/lib/statement.ts` imports any bank CSV: the configured AI provider reads it into rows (JSON, chunked); without AI the built-in reader handles date/amount or debit/credit layouts. Imported ids are a hash of account + line, so re-imports are flagged as duplicates. Never commit real statements.
+- `src/lib/statement.ts` imports any bank CSV: the configured AI provider reads it into rows (JSON, chunked); without AI the built-in reader handles date/amount or debit/credit layouts. Imported ids are a hash of account + line, so re-imports are flagged as duplicates. The balance field (prefilled from a balance column) sets the account's opening balance so it matches the bank on the last day. Never commit real statements.
 
 ## Security
 - Offline auth: Argon2id in `users.db` (desktop), PBKDF2 in the browser preview. Recovery code shown once.

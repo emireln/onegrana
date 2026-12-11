@@ -406,4 +406,6 @@ export const ptBR: Record<keyof typeof en, string> = {
   'import.err.empty': "Não achei nenhuma transação nesse arquivo.",
   'import.err.unreadable': "Não deu para ler esse arquivo.",
   'import.action': "Importar extrato",
+  'import.balanceOn': "Saldo em {date}",
+  'import.owedOn': "Saldo devedor em {date}",
 }

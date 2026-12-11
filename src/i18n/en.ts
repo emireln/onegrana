@@ -428,4 +428,6 @@ export const en = {
   'import.err.empty': "No transactions found in this file.",
   'import.err.unreadable': "Couldn't read this file.",
   'import.action': "Import statement",
+  'import.balanceOn': "Balance on {date}",
+  'import.owedOn': "Owed on {date}",
 } as const

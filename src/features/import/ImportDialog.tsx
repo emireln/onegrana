@@ -15,7 +15,8 @@ import { AiUnavailable } from '@/lib/ai/complete'
 import { catColor } from '@/lib/aggregates'
 import { cn, EASE } from '@/lib/cn'
 import { formatDate, formatMoney, uid } from '@/lib/format'
-import { importId, institutionFromName, parseCsv, readLocally, readText, readWithAi, toTransaction, type Statement, type StatementRow } from '@/lib/statement'
+import { endingBalance, importId, institutionFromName, openingBalanceFor, parseCsv, parseMoney, readLocally, readText, readWithAi, statementEnd, toTransaction, type Statement, type StatementRow } from '@/lib/statement'
+import { MoneyInput, centsToInput } from '@/components/ui/MoneyInput'
 import type { Account, Category } from '@/lib/types'
 import { useLedger } from '@/store/ledger'
 import { useSettings } from '@/store/settings'
@@ -69,6 +70,8 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
   const [account, setAccount] = useState<string>(NEW)
   const [rows, setRows] = useState<(StatementRow & { on: boolean; dup: boolean })[]>([])
   const [busy, setBusy] = useState(false)
+  /** Balance on the statement's last day, as typed (amount owed for cards and loans) */
+  const [balance, setBalance] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const signal = useRef({ cancelled: false })
 
@@ -88,7 +91,8 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
         statement = await readWithAi(text, categories, target, (done, total) => setPhase({ step: 'reading', done, total }), signal.current)
       } catch (e) {
         if (!(e instanceof AiUnavailable)) console.warn('AI statement reader failed, using the built-in one', e)
-        statement = { rows: readLocally(parseCsv(text), categories, locale === 'pt-BR' || !/^en/.test(navigator.language)), institution: null, reader: 'local' }
+        const rows = readLocally(parseCsv(text), categories, locale === 'pt-BR' || !/^en/.test(navigator.language))
+        statement = { rows, institution: null, reader: 'local', endingBalance: endingBalance(rows) }
       }
       if (signal.current.cancelled) return setPhase({ step: 'pick' })
       statement.institution ??= institutionFromName(file.name)
@@ -100,12 +104,15 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
       const chosen = match?.id ?? (accounts.length && !statement.institution ? accounts[0].id : NEW)
       setAccount(chosen)
       setRows(markDuplicates(statement.rows, chosen))
+      setBalance(statement.endingBalance === null ? '' : centsToInput(owes(chosen) ? -statement.endingBalance : statement.endingBalance, locale))
       setPhase({ step: 'review', statement, fileName: file.name })
     } catch (e) {
       setPhase({ step: 'pick' })
       setError(t.msg(e instanceof Error ? e.message : String(e)))
     }
   }
+
+  const owes = (accountId: string) => accounts.find((a) => a.id === accountId)?.kind === 'liability'
 
   const markDuplicates = (list: StatementRow[], accountId: string) =>
     list.map((r) => {
@@ -135,25 +142,31 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
     if (phase.step !== 'review' || !selected.length) return
     setBusy(true)
     try {
-      let accountId = account
+      let accountId = account === NEW ? uid('acc-') : account
+      const fallback = (income: boolean) => (income ? 'cat-income' : 'cat-other')
+      const incoming = selected.map((r) => toTransaction(r, accountId, fallback))
+      // The balance the bank shows on the last day sets where the account starts
+      const typed = balance.trim() ? parseMoney(balance) : null
+      const opening = typed === null ? null : openingBalanceFor(accountId, owes(account) ? -typed : typed, statementEnd(rows), snapshot?.transactions ?? [], incoming)
       if (account === NEW) {
         const created: Account = {
-          id: uid('acc-'),
+          id: accountId,
           name: institution ?? t('import.imported'),
           kind: 'asset',
           subtype: 'checking',
           currency,
           institution,
           color: null,
-          openingBalance: 0,
+          openingBalance: opening ?? 0,
           archived: false,
           sort: accounts.reduce((m, a) => Math.max(m, a.sort + 1), 0),
         }
         await upsertAccount(created)
-        accountId = created.id
+      } else if (opening !== null) {
+        const existingAccount = accounts.find((a) => a.id === accountId)
+        if (existingAccount && existingAccount.openingBalance !== opening) await upsertAccount({ ...existingAccount, openingBalance: opening })
       }
-      const fallback = (income: boolean) => (income ? 'cat-income' : 'cat-other')
-      await upsertMany(selected.map((r) => toTransaction(r, accountId, fallback)))
+      await upsertMany(incoming)
       onClose()
       navigate('/transactions')
     } catch (e) {
@@ -216,11 +229,23 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
                 label={t('import.account')}
                 value={account}
                 onChange={(v) => {
+                  // Cards and loans take the amount owed: flip the typed balance when switching kinds
+                  if (owes(v) !== owes(account) && balance.trim()) {
+                    const cents = parseMoney(balance)
+                    if (cents !== null) setBalance(centsToInput(-cents, locale))
+                  }
                   setAccount(v)
                   setRows((rs) => markDuplicates(rs, v))
                 }}
                 options={accountOptions}
                 className="w-72"
+              />
+              <MoneyInput
+                allowNegative={!owes(account)}
+                label={t(owes(account) ? 'import.owedOn' : 'import.balanceOn', { date: formatDate(new Date(`${statementEnd(rows)}T00:00:00`), { day: 'numeric', month: 'short' }) })}
+                value={balance}
+                onChange={setBalance}
+                className="w-56"
               />
               <span className="flex-1" />
               <Badge tone={phase.statement.reader === 'ai' ? 'accent' : 'neutral'}>{phase.statement.reader === 'ai' ? t('import.byTri') : t('import.byLocal')}</Badge>

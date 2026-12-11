@@ -4,6 +4,8 @@ import { currencySymbol } from '@/lib/format'
 import { Field } from './Field'
 
 interface MoneyInputProps {
+  /** Accept a leading minus (overdrafts) */
+  allowNegative?: boolean
   label: string
   value: string
   onChange: (v: string) => void
@@ -13,7 +15,7 @@ interface MoneyInputProps {
 }
 
 /** Text field for amounts: digits and one decimal separator, currency symbol on the right. */
-export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function MoneyInput({ label, value, onChange, className, autoFocus, onEnter }, ref) {
+export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function MoneyInput({ label, value, onChange, className, autoFocus, onEnter, allowNegative }, ref) {
   const currency = useSettings((s) => s.currency)
   const locale = useSettings((s) => s.locale)
   return (
@@ -25,7 +27,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
       autoFocus={autoFocus}
       placeholder={locale === 'pt-BR' ? '0,00' : '0.00'}
       className={className}
-      onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))}
+      onChange={(e) => onChange(allowNegative ? e.target.value.replace(/[^\d.,-]/g, '').replace(/(?!^)-/g, '') : e.target.value.replace(/[^\d.,]/g, ''))}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && onEnter) {
           e.preventDefault()
