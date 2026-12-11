@@ -60,7 +60,6 @@ export function ReportsPage() {
 
   return (
     <Page
-      eyebrow="Reports"
       title="Where the money went"
       actions={
         <Segmented

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { LogoMark, Wordmark } from '@/components/brand/Logo'
-import { IconCheck, IconClose, IconEye, IconEyeOff, IconShield } from '@/components/icons'
+import { IconCheck, IconClose, IconEye, IconEyeOff } from '@/components/icons'
 import { RibbonGlow } from '@/components/brand/RibbonGlow'
 import { Field } from '@/components/ui/Field'
 import { Switch } from '@/components/ui/Controls'
@@ -44,9 +44,6 @@ export function AuthPage() {
             </motion.div>
           </AnimatePresence>
         </div>
-        <p className="absolute bottom-6 flex items-center gap-1.5 text-[11.5px] text-fg-muted">
-          <IconShield size={13} /> Works offline. Your profile and ledger never leave this computer.
-        </p>
       </section>
       <Showcase />
     </div>
@@ -84,7 +81,7 @@ function UsernameStep({ username, setUsername, onNext, onSignup }: { username: s
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading title="Good to see you again" subtitle="Sign in with your Buckstree username to pick up where you left off." />
+      <Heading title="Good to see you again" />
       <Field
         ref={input}
         label="Username"
@@ -134,7 +131,7 @@ function PasswordStep({ username, remember, setRemember, onBack, onForgot }: { u
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading title="Your password" subtitle={<>Signing in as <span className="text-fg">@{normalizeUsername(username)}</span></>} />
+      <Heading title="Your password" subtitle={`@${normalizeUsername(username)}`} />
       <motion.div key={shake} animate={shake ? { x: [0, -8, 7, -4, 2, 0] } : undefined} transition={{ duration: 0.4 }}>
         <PasswordField label="Password" value={password} onChange={(v) => (setPassword(v), setError(null))} autoFocus autoComplete="current-password" />
       </motion.div>
@@ -181,10 +178,7 @@ function RecoverStep({ username, remember, onBack }: { username: string; remembe
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading
-        title="Reset your password"
-        subtitle="There's no server to email you, so use the recovery code Buckstree showed when you created this profile."
-      />
+      <Heading title="Reset your password" />
       <div className="flex flex-col gap-3">
         <Field
           label="Recovery code"
@@ -260,15 +254,15 @@ function SignupStep({ initialUsername, remember, setRemember, onBack }: { initia
 
   return (
     <form onSubmit={submit} noValidate>
-      <Heading title="Create your profile" subtitle="A private, local profile. No email, no cloud: just a username and a password." />
+      <Heading title="Create your profile" />
       <div className="flex flex-col gap-3">
-        <Field label="Your name" value={name} autoFocus autoComplete="name" onChange={(e) => setName(e.target.value)} placeholder="How Tri should greet you" />
+        <Field label="Your name" value={name} autoFocus autoComplete="name" onChange={(e) => setName(e.target.value)} />
         <Field label="Username" value={username} autoComplete="username" spellCheck={false} onChange={(e) => (setUsername(e.target.value), setError(null))} hint={usernameHint} />
         <PasswordField label="Password" value={password} onChange={(v) => (setPassword(v), setError(null))} autoComplete="new-password" hint={<StrengthMeter password={password} />} />
         <PasswordField label="Confirm password" value={confirm} onChange={(v) => (setConfirm(v), setError(null))} autoComplete="new-password" hint={mismatch ? <span className="text-danger">Passwords don't match.</span> : null} />
       </div>
       <div className="mt-4 flex flex-col gap-3 rounded-input border border-line bg-surface/50 p-3.5">
-        <ToggleRow checked={sample} onChange={setSample} label="Start with a sample year" hint="Explore with demo data. Turn off for a clean ledger." />
+        <ToggleRow checked={sample} onChange={setSample} label="Start with sample data" />
         <ToggleRow checked={remember} onChange={setRemember} label="Keep me signed in" />
       </div>
       <ErrorLine>{error}</ErrorLine>
@@ -287,12 +281,12 @@ function SignupStep({ initialUsername, remember, setRemember, onBack }: { initia
 
 // ── Pieces ──────────────────────────────────────────────────────────────
 
-function Heading({ title, subtitle }: { title: string; subtitle: ReactNode }) {
+function Heading({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
   return (
     <header className="mb-7">
       <LogoMark size={40} animate className="mb-6" />
       <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-fg">{title}</h1>
-      <p className="mt-2 text-[14.5px] leading-relaxed text-fg-muted">{subtitle}</p>
+      {subtitle && <p className="mt-2 text-[14.5px] text-fg-muted">{subtitle}</p>}
     </header>
   )
 }
@@ -324,7 +318,7 @@ function PasswordField({ label, value, onChange, hint, autoFocus, autoComplete }
 }
 
 function StrengthMeter({ password }: { password: string }) {
-  if (!password) return <span>At least 8 characters.</span>
+  if (!password) return null
   const score = Math.min(4, [password.length >= 8, password.length >= 12, /[A-Z]/.test(password) && /[a-z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length)
   const labels = ['Too short', 'Weak', 'Okay', 'Good', 'Strong']
   const level = password.length < 8 ? 0 : score
@@ -403,9 +397,8 @@ function Showcase() {
     <aside className="relative hidden flex-1 p-2 lg:block">
       <div className="relative h-full overflow-hidden rounded-[28px]">
         <RibbonGlow className="absolute inset-0" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-black/70 to-transparent p-10 pt-24">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-black/50 to-transparent p-10 pt-20">
           <Wordmark className="text-[26px] text-white" />
-          <p className="max-w-sm text-[14px] leading-relaxed text-white/65">Your money, mapped. Private by design, and it works with no connection.</p>
         </div>
       </div>
     </aside>

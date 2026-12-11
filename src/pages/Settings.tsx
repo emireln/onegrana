@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/Button'
 import { Segmented, Switch } from '@/components/ui/Controls'
 import { Select } from '@/components/ui/Select'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
-import { IconDatabase, IconMonitor, IconMoon, IconSun } from '@/components/icons'
+import { IconMonitor, IconMoon, IconSun } from '@/components/icons'
 import { LogoMark, Wordmark } from '@/components/brand/Logo'
 import { ProviderPanel } from '@/features/settings/ProviderPanel'
 import { PROVIDERS, providerById } from '@/lib/providers'
-import { isTauri, secretsApi } from '@/lib/api'
+import { secretsApi } from '@/lib/api'
 import { useSettings, type Theme } from '@/store/settings'
 import { useLedger } from '@/store/ledger'
 import { cn, SPRING } from '@/lib/cn'
@@ -47,10 +47,10 @@ export function SettingsPage() {
   }
 
   return (
-    <Page eyebrow="Preferences" title="Settings">
+    <Page title="Settings">
       <div className="space-y-4">
         <Card>
-          <CardHeader label="AI providers" title="Bring your own key" />
+          <CardHeader label="AI providers" />
           <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
             <ul className="space-y-0.5">
               {PROVIDERS.map((p, i) => (
@@ -79,7 +79,7 @@ export function SettingsPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card index={1}>
             <CardHeader label="Appearance" />
-            <Row title="Theme" description="Follow the system or pin a look.">
+            <Row title="Theme">
               <Segmented<Theme>
                 value={s.theme}
                 onChange={(theme) => s.set({ theme })}
@@ -90,13 +90,13 @@ export function SettingsPage() {
                 ]}
               />
             </Row>
-            <Row title="Reduce motion" description="Skip chart and page animations.">
+            <Row title="Reduce motion">
               <Switch checked={s.reducedMotion} onChange={(reducedMotion) => s.set({ reducedMotion })} label="Reduce motion" />
             </Row>
-            <Row title="Hide amounts" description="Blur every figure until hovered.">
+            <Row title="Hide amounts">
               <Switch checked={s.privacy} onChange={(privacy) => s.set({ privacy })} label="Hide amounts" />
             </Row>
-            <Row title="Display currency" description="Used for formatting across the app.">
+            <Row title="Display currency">
               <Select
                 variant="pill"
                 value={s.currency}
@@ -109,15 +109,12 @@ export function SettingsPage() {
 
           <Card index={2}>
             <CardHeader label="Data" />
-            <Row title="Storage" description={isTauri ? 'A local SQLite ledger in your app data folder. Nothing leaves this computer unless you ask an AI provider.' : 'Browser preview: demo data lives in this tab’s local storage.'}>
-              <IconDatabase size={18} className="text-fg-muted" />
-            </Row>
-            <Row title="Export" description={`${snapshot?.transactions.length.toLocaleString() ?? 0} transactions as JSON.`}>
+            <Row title="Export">
               <Button variant="outline" size="sm" onClick={exportJson}>
                 Export
               </Button>
             </Row>
-            <Row title="Demo data" description="Replace the ledger with a fresh demo dataset.">
+            <Row title="Demo data">
               <Button variant="danger" size="sm" onClick={() => void resetDemo()}>
                 Reset
               </Button>
@@ -126,7 +123,6 @@ export function SettingsPage() {
               <LogoMark size={36} className="text-fg" />
               <div className="text-xs text-fg-muted">
                 <div className="flex items-baseline gap-2 text-fg"><Wordmark className="text-[15px]" /><span className="font-mono text-[11px] text-fg-muted">v0.1.0</span></div>
-                Local-first finance. Provider logos are trademarks of their owners.
               </div>
             </div>
           </Card>
@@ -136,12 +132,11 @@ export function SettingsPage() {
   )
 }
 
-function Row({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+function Row({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-6 border-b border-line-muted py-3.5 last:border-0">
       <div className="min-w-0">
         <div className="text-[13.5px] font-medium text-fg">{title}</div>
-        <div className="mt-0.5 text-xs text-fg-muted">{description}</div>
       </div>
       {children}
     </div>

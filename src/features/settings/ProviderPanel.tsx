@@ -5,7 +5,7 @@ import { Field } from '@/components/ui/Field'
 import { Select } from '@/components/ui/Select'
 import { Badge } from '@/components/ui/Controls'
 import { ProviderLogo } from '@/components/ui/ProviderLogo'
-import { IconCheck, IconExternal, IconKey, IconRetry, IconShield } from '@/components/icons'
+import { IconCheck, IconExternal, IconKey, IconRetry } from '@/components/icons'
 import { Matrix } from '@/features/chat/MessageView'
 import { aiApi, isTauri, openExternal, secretsApi } from '@/lib/api'
 import type { Provider } from '@/lib/providers'
@@ -98,9 +98,7 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
             {ready ? <Badge tone="accent">{provider.requiresKey ? 'Key saved' : 'Local'}</Badge> : <Badge>No key</Badge>}
             {activeProvider === provider.id && <Badge>Default</Badge>}
           </div>
-          <p className="mt-0.5 text-sm text-fg-muted">
-            {provider.company} · <span className="font-mono text-xs">{provider.wire === 'openai' ? 'OpenAI-compatible API' : provider.wire === 'anthropic' ? 'Messages API' : 'Generative Language API'}</span>
-          </p>
+          <p className="mt-0.5 text-sm text-fg-muted">{provider.company}</p>
         </div>
         {activeProvider !== provider.id && (
           <Button variant="outline" size="sm" onClick={() => set({ provider: provider.id })}>
@@ -127,11 +125,7 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
               <IconKey size={16} /> Save
             </Button>
           </div>
-          <div className="flex items-center justify-between gap-4 text-xs text-fg-muted">
-            <span className="flex items-center gap-1.5">
-              <IconShield size={13} />
-              Stored in your OS keychain. Buckstree's interface can write it but never read it back.
-            </span>
+          <div className="flex items-center justify-end gap-4 text-xs text-fg-muted">
             <span className="flex shrink-0 gap-3">
               {hasKey && (
                 <button
@@ -158,7 +152,7 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
         <Field label="Base URL" value={baseUrl} placeholder={provider.baseUrl} onChange={(e) => setBaseUrl(provider.id, e.target.value)} />
         <Field
           className="col-span-2"
-          label="Custom model id — press Enter to use"
+          label="Custom model id"
           value={custom}
           spellCheck={false}
           onChange={(e) => setCustom(e.target.value)}
@@ -180,7 +174,6 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
         <Button variant="secondary" size="sm" disabled={!isTauri || !ready || test.state === 'running'} onClick={() => void runTest()}>
           Test connection
         </Button>
-        {!isTauri && <span className="text-xs text-fg-disabled">Network calls run in the desktop app.</span>}
         <AnimatePresence mode="wait">
           <motion.span key={test.state} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-xs">
             {test.state === 'running' && (

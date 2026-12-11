@@ -24,7 +24,7 @@ export function BudgetsPage() {
   return (
     <Page eyebrow={new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(today)} title="Budgets">
       <div className="grid grid-cols-12 gap-4">
-        <Card className="col-span-12 lg:col-span-8">
+        <Card className="col-span-12">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="flex gap-10">
               <div>
@@ -47,12 +47,6 @@ export function BudgetsPage() {
           <Meter className="mt-5 h-2" ratio={spent / (limit || 1)} pace={pace} state={spent / limit > 1 ? 'over' : spent / limit > pace * 1.1 ? 'watch' : 'calm'} delay={0.2} />
         </Card>
 
-        <Card index={1} className="col-span-12 lg:col-span-4">
-          <CardHeader label="How pace works" />
-          <p className="text-[13px] leading-relaxed text-fg-muted">
-            The thin tick on every bar marks where spending would sit if spread evenly through the month. A bar past its tick is running ahead; it turns <span className="text-warning">amber</span> beyond 12% ahead and <span className="text-expense">red</span> once over the limit.
-          </p>
-        </Card>
 
         <div className="col-span-12 lg:col-span-8">
           <div className="space-y-2">

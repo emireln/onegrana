@@ -5,7 +5,7 @@ import { IconPlus, IconTrash } from '@/components/icons'
 import { Composer } from '@/features/chat/Composer'
 import { AssistantMessage, UserBubble } from '@/features/chat/MessageView'
 import { useChat } from '@/store/chat'
-import { secretsApi, isTauri } from '@/lib/api'
+import { secretsApi } from '@/lib/api'
 import { PROVIDERS } from '@/lib/providers'
 import { cn, EASE } from '@/lib/cn'
 
@@ -82,10 +82,6 @@ export function AssistantPage() {
               <motion.h1 initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.5, duration: 0.6, ease: EASE }} className="mt-3 text-center text-[30px] font-semibold tracking-[-0.03em] text-fg">
                 What do you want to know about your money?
               </motion.h1>
-              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="mt-2 text-sm text-fg-muted">
-                Answers come from your own ledger, with the model and key you choose.
-                {!isTauri && <span className="text-fg-disabled"> Browser preview runs in demo mode.</span>}
-              </motion.p>
               <div className="mt-8 w-full max-w-[680px]">
                 <Composer autoFocus keyStatus={keyStatus} />
                 <div className="mt-4 grid grid-cols-2 gap-2">
@@ -100,7 +96,6 @@ export function AssistantPage() {
                       className="cursor-pointer rounded-[18px] border border-line-muted bg-surface/50 px-4 py-3 text-left transition-colors hover:border-line hover:bg-surface"
                     >
                       <div className="text-[13px] font-medium text-fg">{s.title}</div>
-                      <div className="mt-0.5 line-clamp-1 text-xs text-fg-muted">{s.prompt}</div>
                     </motion.button>
                   ))}
                 </div>

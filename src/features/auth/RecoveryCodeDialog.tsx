@@ -7,7 +7,6 @@ import { useAuth } from '@/store/auth'
 /** Shown once after sign-up: the only way back in if the password is lost. */
 export function RecoveryCodeDialog() {
   const code = useAuth((s) => s.recoveryCode)
-  const user = useAuth((s) => s.user)
   const dismiss = useAuth((s) => s.dismissRecovery)
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -25,9 +24,7 @@ export function RecoveryCodeDialog() {
         <IconKey size={20} />
       </div>
       <h2 className="text-xl font-semibold tracking-tight text-fg">Save your recovery code</h2>
-      <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-        Welcome, {user?.displayName}. Buckstree has no server, so this code is the only way to reset your password. Write it down or keep it in a password manager. It won't be shown again.
-      </p>
+      <p className="mt-1.5 text-sm text-fg-muted">The only way to reset your password. Shown once.</p>
       <button
         type="button"
         onClick={copy}

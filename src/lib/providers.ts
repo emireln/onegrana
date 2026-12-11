@@ -185,7 +185,7 @@ export const PROVIDERS: Provider[] = [
   {
     id: 'ollama',
     name: 'Ollama',
-    company: 'Runs on this computer',
+    company: 'Local',
     wire: 'openai',
     baseUrl: 'http://localhost:11434/v1',
     requiresKey: false,
