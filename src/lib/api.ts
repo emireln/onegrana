@@ -42,6 +42,12 @@ function demoSave(snap: Snapshot) {
   localStorage.setItem(demoKey(), JSON.stringify(snap))
 }
 
+function validateTxn(t: Transaction) {
+  if (t.postings.length < 2) throw new Error('ledger.err.postings')
+  if (t.postings.reduce((s, p) => s + p.amount, 0) !== 0) throw new Error('ledger.err.unbalanced')
+  for (const p of t.postings) if (Boolean(p.accountId) === Boolean(p.categoryId)) throw new Error('ledger.err.target')
+}
+
 export const ledgerApi = {
   async load(): Promise<Snapshot> {
     if (!isTauri) return demoLoad()
@@ -52,12 +58,14 @@ export const ledgerApi = {
   },
   async upsert(transaction: Transaction): Promise<void> {
     if (isTauri) return void (await invoke('ledger_upsert_transaction', { transaction }))
+    validateTxn(transaction)
     const snap = demoLoad()
     snap.transactions = [transaction, ...snap.transactions.filter((t) => t.id !== transaction.id)].sort((a, b) => b.date.localeCompare(a.date))
     demoSave(snap)
   },
   async upsertMany(transactions: Transaction[]): Promise<void> {
     if (isTauri) return void (await invoke('ledger_upsert_transactions', { transactions }))
+    for (const t of transactions) validateTxn(t)
     const snap = demoLoad()
     const ids = new Set(transactions.map((t) => t.id))
     snap.transactions = [...transactions, ...snap.transactions.filter((t) => !ids.has(t.id))].sort((a, b) => b.date.localeCompare(a.date))
@@ -179,6 +187,8 @@ export const authApi = {
   },
   async exists(username: string): Promise<boolean> {
     if (isTauri) return invoke<boolean>('auth_exists', { username })
+    const problem = usernameProblem(username)
+    if (problem) throw new Error('auth.err.username')
     const n = normalizeUsername(username)
     return demoUsers().some((u) => u.username === n)
   },
@@ -244,19 +254,21 @@ export const authApi = {
 // ── API keys — the webview can store or delete a key, never read it ────
 
 const demoKeys = new Set<string>()
+const demoKeyId = (provider: string) => `${demoUser}:${provider}`
 
 export const secretsApi = {
   async status(providers: string[]): Promise<Record<string, boolean>> {
     if (isTauri) return invoke('secret_status', { providers })
-    return Object.fromEntries(providers.map((p) => [p, demoKeys.has(p)]))
+    return Object.fromEntries(providers.map((p) => [p, demoKeys.has(demoKeyId(p))]))
   },
   async save(provider: string, key: string): Promise<void> {
     if (isTauri) return void (await invoke('secret_set', { provider, key }))
-    demoKeys.add(provider) // the browser preview never keeps the key itself
+    if (!key.trim()) throw new Error('ai.err.emptyKey')
+    demoKeys.add(demoKeyId(provider)) // the browser preview never keeps the key itself
   },
   async remove(provider: string): Promise<void> {
     if (isTauri) return void (await invoke('secret_delete', { provider }))
-    demoKeys.delete(provider)
+    demoKeys.delete(demoKeyId(provider))
   },
 }
 

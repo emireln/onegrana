@@ -1,6 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
-import { HashRouter, Route, Routes } from 'react-router'
+import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { useSettings } from '@/store/settings'
 import { OverviewPage } from '@/pages/Overview'
@@ -65,6 +65,7 @@ export function App() {
             <Route path="budgets" element={<BudgetsPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       </HashRouter>

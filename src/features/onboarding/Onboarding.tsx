@@ -187,9 +187,12 @@ function SetupBody({ userId, name }: { userId: string; name: string }) {
             disabled={busy}
             onClick={async () => {
               setBusy(true)
-              await budgets.save()
-              setBusy(false)
-              setStep(3)
+              try {
+                await budgets.save()
+                setStep(3)
+              } finally {
+                setBusy(false)
+              }
             }}
           >
             {t('common.next')}
@@ -270,7 +273,7 @@ function Tour({ open, userId }: { open: boolean; userId: string }) {
     if (card.current) setCardH(card.current.offsetHeight)
   }, [i, open, t])
 
-  const done = () => finish(userId, 'done')
+  const done = useCallback(() => finish(userId, 'done'), [finish, userId])
   const go = useCallback((d: number) => setI((n) => Math.min(TOUR.length - 1, Math.max(0, n + d))), [])
 
   useEffect(() => {
@@ -284,12 +287,21 @@ function Tour({ open, userId }: { open: boolean; userId: string }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [open, later, last, done, go])
 
   const pad = 6
   const hole = rect && { top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }
-  const top = rect ? Math.min(Math.max(16, rect.top + rect.height / 2 - cardH / 2), window.innerHeight - cardH - 16) : window.innerHeight / 2 - cardH / 2
-  const left = rect ? Math.min(rect.right + GAP, window.innerWidth - CARD_W - 16) : window.innerWidth / 2 - CARD_W / 2
+  const fitsRight = rect ? rect.right + GAP + CARD_W + 16 <= window.innerWidth : true
+  const top = rect
+    ? fitsRight
+      ? Math.min(Math.max(16, rect.top + rect.height / 2 - cardH / 2), window.innerHeight - cardH - 16)
+      : Math.max(16, rect.bottom - cardH)
+    : window.innerHeight / 2 - cardH / 2
+  const left = rect
+    ? fitsRight
+      ? rect.right + GAP
+      : Math.max(16, rect.left - GAP - CARD_W)
+    : window.innerWidth / 2 - CARD_W / 2
 
   return createPortal(
     <AnimatePresence>

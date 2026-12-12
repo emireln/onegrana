@@ -3,6 +3,7 @@
  * provider can answer questions about the user's money without tools.
  */
 import { getT } from '@/i18n'
+import { useSettings } from '@/store/settings'
 import { budgetStatus, detectRecurring, monthRange, monthlyFlow, netWorth, paceInsight, spendByGroup, viewTxn, type LedgerIndex } from '../aggregates'
 import { formatMoney, formatMonth, isoDay } from '../format'
 
@@ -33,7 +34,7 @@ export function buildContext(idx: LedgerIndex, today = new Date()): ContextDiges
     getT().locale === 'pt-BR'
       ? `The app is set to Brazilian Portuguese: always reply in natural, everyday Brazilian Portuguese (pt-BR), with Brazilian number and date formats, unless the user clearly writes in another language.`
       : `Reply in English unless the user clearly writes in another language; then match theirs.`,
-    `Today is ${isoDay(today)}. Currency: ${idx.snap.accounts[0]?.currency ?? 'USD'}. Amounts are signed from the user's point of view (negative = money out).`,
+    `Today is ${isoDay(today)}. Currency: ${useSettings.getState().currency}. Amounts are signed from the user's point of view (negative = money out).`,
     ``,
     `## Accounts (net worth ${m(netWorth(idx))})`,
     ...idx.snap.accounts.map((a) => `- ${a.name} (${a.subtype}${a.institution ? `, ${a.institution}` : ''}): ${m(idx.balances.get(a.id) ?? 0)}`),

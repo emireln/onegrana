@@ -16,9 +16,13 @@ export default function LimeCanvas({ size, mood, className, interactive = true, 
   const activate = useRef(onActivate)
   activate.current = onActivate
 
+  const moodRef = useRef(mood)
+  moodRef.current = mood
+
   useEffect(() => {
     if (!host.current) return
     const m = new LimeMascot(host.current, { interactive, onActivate: () => activate.current?.() })
+    m.setMood(moodRef.current)
     mascot.current = m
     return () => {
       m.dispose()

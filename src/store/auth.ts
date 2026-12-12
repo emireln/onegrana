@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { authApi, ledgerApi, type User } from '@/lib/api'
 import { useLedger } from './ledger'
-import { switchChatOwner } from './chat'
+import { switchChatOwner, useChat } from './chat'
 import { useSettings, type Locale } from './settings'
 
 interface AuthState {
@@ -42,9 +42,9 @@ export const useAuth = create<AuthState>((set) => ({
     set(enter(await authApi.login(username, password, remember)))
   },
   register: async ({ username, displayName, password, locale, remember }) => {
+    const { user, recoveryCode } = await authApi.register(username, displayName, password, locale, remember)
     // A Brazilian profile starts out in reais; it can be changed in Settings.
     useSettings.getState().set({ locale, currency: locale === 'pt-BR' ? 'BRL' : 'USD' })
-    const { user, recoveryCode } = await authApi.register(username, displayName, password, locale, remember)
     await ledgerApi.initialize()
     set({ ...enter(user), recoveryCode })
   },
@@ -57,6 +57,7 @@ export const useAuth = create<AuthState>((set) => ({
     if (user) set({ user })
   },
   logout: async () => {
+    useChat.getState().stop()
     await authApi.logout()
     useLedger.getState().clear()
     set({ status: 'signedOut', user: null, recoveryCode: null })

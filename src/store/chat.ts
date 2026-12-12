@@ -81,24 +81,29 @@ export const useChat = create<ChatState>()(
         if (!thread || !snapshot) return
         const settings = useSettings.getState()
         const provider = providerById(settings.provider)
-        const model = await currentModel(provider)
         const history = thread.messages.filter((m) => m.status !== 'error' && m.content.trim()).map((m) => ({ role: m.role, content: m.content }))
         const assistantId = crypto.randomUUID()
         const started = performance.now()
+        const signal = { stopped: false }
+        demoSignal = signal
 
         set((s) => ({
           inflight: assistantId,
           threads: s.threads.map((t) =>
             t.id !== threadId
               ? t
-              : { ...t, updatedAt: Date.now(), messages: [...t.messages, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), status: 'thinking', provider: provider.id, model, steps: [] }] },
+              : { ...t, updatedAt: Date.now(), messages: [...t.messages, { id: assistantId, role: 'assistant', content: '', createdAt: Date.now(), status: 'thinking', provider: provider.id, steps: [] }] },
           ),
         }))
         const addStep = (step: Step) => patchMessage(threadId, assistantId, (m) => ({ steps: [...(m.steps ?? []), step] }))
         const finish = (patch: Partial<Message>) => {
           patchMessage(threadId, assistantId, () => ({ durationMs: Math.round(performance.now() - started), ...patch }))
-          set({ inflight: null })
+          set((s) => (s.inflight === assistantId ? { inflight: null } : s))
         }
+
+        const model = await currentModel(provider)
+        if (signal.stopped) return finish({ status: 'stopped' })
+        if (model) patchMessage(threadId, assistantId, () => ({ model }))
 
         const idx = buildIndex(localizeSnapshot(snapshot, settings.locale))
         const ctx = buildContext(idx)
@@ -107,10 +112,13 @@ export const useChat = create<ChatState>()(
           ? `${ctx.system}\n\n## What the user is looking at\nThey asked this from the "${screen.name}" screen of the app. Its visible text (may be partial):\n\n"""\n${screen.text}\n"""\n\nWhen they say "this", "here" or "this screen", they mean what is above.`
           : ctx.system
         await wait(260)
+        if (signal.stopped) return finish({ status: 'stopped' })
         addStep({ label: 'chat.step.read', vars: { count: ctx.transactionCount }, detail: 'chat.step.readDetail', detailVars: { count: ctx.accountCount } })
         await wait(260)
+        if (signal.stopped) return finish({ status: 'stopped' })
         addStep({ label: 'chat.step.compare', detail: 'chat.step.compareDetail' })
         await wait(200)
+        if (signal.stopped) return finish({ status: 'stopped' })
         addStep({ label: 'chat.step.write', detail: isTauri ? undefined : 'chat.step.demo' })
 
         let gotText = false
@@ -120,10 +128,9 @@ export const useChat = create<ChatState>()(
         }
 
         if (!isTauri) {
-          demoSignal = { stopped: false }
           const lastQuestion = [...history].reverse().find((h) => h.role === 'user')?.content ?? ''
-          await streamDemo(demoAnswer(idx, lastQuestion), onDelta, demoSignal)
-          finish({ status: demoSignal.stopped ? 'stopped' : 'done' })
+          await streamDemo(demoAnswer(idx, lastQuestion), onDelta, signal)
+          finish({ status: signal.stopped ? 'stopped' : 'done' })
           return
         }
 
@@ -213,11 +220,18 @@ export const useChat = create<ChatState>()(
   ),
 )
 
+const sanitizeThreads = (threads: Thread[]): Thread[] =>
+  threads.map((t) => ({
+    ...t,
+    messages: t.messages.map((m) => (m.status === 'thinking' || m.status === 'streaming' ? { ...m, status: 'stopped' } : m)),
+  }))
+
 /** Each local profile keeps its own conversations. */
 export function switchChatOwner(userId: string) {
   const chat = useChat.getState()
   if (chat.owner === userId) return
-  if (chat.owner) localStorage.setItem(`bt.chat:${chat.owner}`, JSON.stringify({ threads: chat.threads.slice(0, 50), activeId: chat.activeId }))
+  if (chat.inflight) chat.stop()
+  if (chat.owner) localStorage.setItem(`bt.chat:${chat.owner}`, JSON.stringify({ threads: sanitizeThreads(chat.threads.slice(0, 50)), activeId: chat.activeId }))
   let saved: { threads: Thread[]; activeId: string | null } | null = null
   try {
     saved = JSON.parse(localStorage.getItem(`bt.chat:${userId}`) ?? 'null')
@@ -228,8 +242,9 @@ export function switchChatOwner(userId: string) {
   const keepLegacy = chat.owner === null
   useChat.setState({
     owner: userId,
-    threads: saved?.threads ?? (keepLegacy ? chat.threads : []),
+    threads: sanitizeThreads(saved?.threads ?? (keepLegacy ? chat.threads : [])),
     activeId: saved?.activeId ?? (keepLegacy ? chat.activeId : null),
+    inflight: null,
     draft: '',
   })
 }

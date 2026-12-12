@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { CategoryMark } from '@/components/ui/Controls'
 import { Dialog } from '@/components/ui/Dialog'
@@ -19,6 +19,23 @@ export function useBudgetDraft() {
   const rows = useMemo(() => (idx?.snap.categories ?? []).filter((c) => c.kind === 'expense' && !c.parentId), [idx])
   const current = useMemo(() => new Map((idx?.snap.budgets ?? []).map((b) => [b.categoryId, b.monthlyLimit])), [idx])
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(rows.map((c) => [c.id, centsToInput(current.get(c.id) ?? 0, locale)])))
+  const prevLocale = useRef(locale)
+  useEffect(() => {
+    if (prevLocale.current === locale) return
+    const fromLocale = prevLocale.current
+    prevLocale.current = locale
+    setValues((prev) =>
+      Object.fromEntries(
+        rows.map((c) => {
+          const raw = prev[c.id] ?? ''
+          if (!raw.trim()) return [c.id, '']
+          const normalized = fromLocale === 'pt-BR' ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(/,/g, '')
+          const n = Number(normalized)
+          return [c.id, Number.isFinite(n) ? centsToInput(Math.round(n * 100), locale) : raw]
+        }),
+      ),
+    )
+  }, [locale, rows])
 
   const save = async () => {
     for (const c of rows) {
@@ -88,8 +105,12 @@ function BudgetDialogBody({ onClose }: { onClose: () => void }) {
           disabled={busy}
           onClick={async () => {
             setBusy(true)
-            await draft.save()
-            onClose()
+            try {
+              await draft.save()
+              onClose()
+            } finally {
+              setBusy(false)
+            }
           }}
         >
           {t('common.save')}

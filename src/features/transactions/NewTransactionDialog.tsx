@@ -35,6 +35,7 @@ export function NewTransactionDialog() {
   const [memo, setMemo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [shake, setShake] = useState(0)
+  const [busy, setBusy] = useState(false)
   const amountRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -76,14 +77,16 @@ export function NewTransactionDialog() {
   }, [kind, leafCategories, accounts])
 
   useEffect(() => {
-    if (kind === 'transfer') setTarget((t) => (t && t !== account && accounts.some((a) => a.id === t) ? t : accounts.find((a) => a.id !== account)?.id ?? ''))
+    const open = accounts.filter((a) => !a.archived)
+    if (kind === 'transfer') setTarget((t) => (t && t !== account && open.some((a) => a.id === t) ? t : open.find((a) => a.id !== account)?.id ?? ''))
   }, [kind, account, accounts])
 
   const submit = async () => {
+    if (busy) return
     const cents = Math.round(parseAmount(amount) * 100)
     if (!cents || cents <= 0) return fail(t('newTxn.errAmount'))
     if (!payee.trim() && kind !== 'transfer') return fail(t('newTxn.errPayee'))
-    if (!target || target === account) return fail(kind === 'transfer' ? t('newTxn.errAccounts') : t('newTxn.errCategory'))
+    if (!account || !target || target === account) return fail(kind === 'transfer' ? t('newTxn.errAccounts') : t('newTxn.errCategory'))
     const id = uid('txn-')
     const isAcc = (x: string) => x.startsWith('acc-') || accounts.some((a) => a.id === x)
     const [from, to] = kind === 'income' ? [target, account] : [account, target]
@@ -100,11 +103,14 @@ export function NewTransactionDialog() {
         { id: `${id}-b`, accountId: isAcc(to) ? to : null, categoryId: isAcc(to) ? null : to, amount: cents },
       ],
     }
+    setBusy(true)
     try {
       await upsert(txn)
       setOpen(false)
     } catch (e) {
       fail(t.msg(String(e)))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -190,7 +196,7 @@ export function NewTransactionDialog() {
           <Button variant="ghost" onClick={() => setOpen(false)}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" variant="primary">
+          <Button type="submit" variant="primary" disabled={busy}>
             {t('newTxn.submit')}
           </Button>
         </div>

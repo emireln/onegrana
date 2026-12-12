@@ -1,6 +1,6 @@
 import { useT } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Select } from '@/components/ui/Select'
@@ -36,9 +36,12 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
   const [fetching, setFetching] = useState(false)
   const [test, setTest] = useState<Test>({ state: 'idle' })
   const [custom, setCustom] = useState('')
+  const activeIdRef = useRef(provider.id)
+  activeIdRef.current = provider.id
 
   useEffect(() => {
     setKey('')
+    setCustom('')
     setMessage(null)
     setModels(provider.models)
     setTest({ state: 'idle' })
@@ -82,21 +85,24 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
   }
 
   const runTest = async () => {
+    const pid = provider.id
     setTest({ state: 'running' })
     const started = performance.now()
     let reply = ''
     let failure: string | null = null
     try {
       await aiApi.chat(
-        { requestId: crypto.randomUUID(), provider: provider.id, wire: provider.wire, baseUrl: url, model, messages: [{ role: 'user', content: 'Reply with exactly: ready' }], maxTokens: 16, requiresKey: provider.requiresKey },
+        { requestId: crypto.randomUUID(), provider: pid, wire: provider.wire, baseUrl: url, model, messages: [{ role: 'user', content: 'Reply with exactly: ready' }], maxTokens: 16, requiresKey: provider.requiresKey },
         (e) => {
           if (e.type === 'delta') reply += e.text
           if (e.type === 'error') failure = e.message
         },
       )
+      if (activeIdRef.current !== pid) return
       if (failure) return setTest({ state: 'fail', message: t.msg(failure) })
       setTest(reply ? { state: 'ok', ms: Math.round(performance.now() - started), reply: reply.trim().slice(0, 40) } : { state: 'fail', message: t('provider.noText') })
     } catch (e) {
+      if (activeIdRef.current !== pid) return
       setTest({ state: 'fail', message: t.msg(e instanceof Error ? e.message : String(e)) })
     }
   }
@@ -144,9 +150,13 @@ export function ProviderPanel({ provider, hasKey, onKeyChange }: { provider: Pro
                 <button
                   className="cursor-pointer hover:text-expense"
                   onClick={async () => {
-                    await secretsApi.remove(provider.id)
-                    setMessage(t('provider.keyRemoved'))
-                    onKeyChange()
+                    try {
+                      await secretsApi.remove(provider.id)
+                      setMessage(t('provider.keyRemoved'))
+                      onKeyChange()
+                    } catch (e) {
+                      setMessage(t.msg(String(e)))
+                    }
                   }}
                 >
                   {t('provider.removeKey')}

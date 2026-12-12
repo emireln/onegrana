@@ -81,7 +81,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'auth.yourPassword': 'Sua senha',
   'auth.password': 'Senha',
   'auth.forgot': 'Esqueci minha senha',
-  'auth.keepSignedIn': 'Manter conectado',
+  'auth.keepSignedIn': 'Manter sessão ativa',
   'auth.signIn': 'Entrar',
   'auth.backToLogin': 'Voltar para o login',
   'auth.resetTitle': 'Redefinir sua senha',

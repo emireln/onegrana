@@ -56,7 +56,7 @@ export function BudgetsPage() {
               {t('budgets.usedMonth', { used: formatPercent(spent / (limit || 1)), gone: formatPercent(pace) })}
             </div>
           </div>
-          <Meter className="mt-5 h-2" ratio={spent / (limit || 1)} pace={pace} state={spent / limit > 1 ? 'over' : spent / limit > pace * 1.1 ? 'watch' : 'calm'} delay={0.2} />
+          <Meter className="mt-5 h-2" ratio={spent / (limit || 1)} pace={pace} state={spent / limit > 1 ? 'over' : spent / limit > pace * 1.12 ? 'watch' : 'calm'} delay={0.2} />
         </Card>
 
 
@@ -90,7 +90,7 @@ export function BudgetsPage() {
         </div>
 
         <Card index={2} className="col-span-12 self-start lg:col-span-4">
-          <CardHeader label={t('budgets.recurring')} title={t('budgets.charges', { count: recurring.length, amount: formatMoney(recurring.reduce((s, r) => s + r.amount, 0), { decimals: false }) })} action={<IconRepeat size={16} className="text-fg-muted" />} />
+          <CardHeader label={t('budgets.recurring')} title={t.rich('budgets.charges', { count: recurring.length, amount: <span className="money">{formatMoney(recurring.reduce((s, r) => s + r.amount, 0), { decimals: false })}</span> })} action={<IconRepeat size={16} className="text-fg-muted" />} />
           <ul className="-mx-1 space-y-0.5">
             {recurring.map((r, i) => (
               <motion.li key={r.payee} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.04 }} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface-hover/60">

@@ -148,7 +148,9 @@ function ModelPicker({ keyStatus }: { keyStatus: Record<string, boolean> }) {
             >
               <ProviderLogo provider={p} size={24} />
               <span className="flex-1 truncate">{p.name}</span>
-              {(p.local ? !!installed[p.id]?.length : keyStatus[p.id] || !p.requiresKey) && <span className="size-1.5 rounded-full bg-accent" title={t('provider.keySaved')} />}
+              {(p.local ? !!installed[p.id]?.length : keyStatus[p.id] || !p.requiresKey) && (
+                <span className="size-1.5 rounded-full bg-accent" title={p.requiresKey ? t('provider.keySaved') : t('provider.local')} />
+              )}
             </button>
           </li>
         ))}

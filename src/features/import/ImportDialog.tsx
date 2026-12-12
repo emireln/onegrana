@@ -15,10 +15,10 @@ import { AiUnavailable } from '@/lib/ai/complete'
 import { catColor } from '@/lib/aggregates'
 import { cn, EASE } from '@/lib/cn'
 import { formatDate, formatMoney, uid } from '@/lib/format'
-import { endingBalance, importId, institutionFromName, openingBalanceFor, parseCsv, parseMoney, readLocally, readText, readWithAi, statementEnd, toTransaction, type Statement, type StatementRow } from '@/lib/statement'
+import { endingBalance, importId, institutionFromName, openingBalanceFor, parseCsv, parseMoney, readLocally, readText, readWithAi, rowOccurrences, statementEnd, toTransaction, type Statement, type StatementRow } from '@/lib/statement'
 import { MoneyInput, centsToInput } from '@/components/ui/MoneyInput'
 import type { Account, Category } from '@/lib/types'
-import { useLedger } from '@/store/ledger'
+import { useLedger, useLedgerIndex } from '@/store/ledger'
 import { useSettings } from '@/store/settings'
 import { useUi } from '@/store/ui'
 
@@ -60,7 +60,7 @@ export function ImportDialog() {
 function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClose: () => void }) {
   const t = useT()
   const navigate = useNavigate()
-  const snapshot = useLedger((s) => s.snapshot)
+  const snapshot = useLedgerIndex()?.snap ?? null
   const upsertMany = useLedger((s) => s.upsertMany)
   const upsertAccount = useLedger((s) => s.upsertAccount)
   const locale = useSettings((s) => s.locale)
@@ -68,12 +68,16 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
   const [phase, setPhase] = useState<Phase>({ step: 'pick' })
   const [error, setError] = useState<string | null>(null)
   const [account, setAccount] = useState<string>(NEW)
-  const [rows, setRows] = useState<(StatementRow & { on: boolean; dup: boolean })[]>([])
+  const [rows, setRows] = useState<(StatementRow & { on: boolean; dup: boolean; occ: number })[]>([])
   const [busy, setBusy] = useState(false)
   /** Balance on the statement's last day, as typed (amount owed for cards and loans) */
   const [balance, setBalance] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const signal = useRef({ cancelled: false })
+
+  useEffect(() => () => {
+    signal.current.cancelled = true
+  }, [])
 
   const accounts = useMemo(() => (snapshot?.accounts ?? []).filter((a) => !a.archived), [snapshot])
   const categories = useMemo(() => snapshot?.categories ?? [], [snapshot])
@@ -81,20 +85,24 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
 
   const read = async (file: File) => {
     setError(null)
-    signal.current = { cancelled: false }
+    signal.current.cancelled = true
+    const runSignal = { cancelled: false }
+    signal.current = runSignal
     setPhase({ step: 'reading', done: 0, total: 1 })
     try {
       const text = await readText(file)
+      if (runSignal.cancelled) return
       const target = accounts.find((a) => a.id === account) ?? null
       let statement: Statement
       try {
-        statement = await readWithAi(text, categories, target, (done, total) => setPhase({ step: 'reading', done, total }), signal.current)
+        statement = await readWithAi(text, categories, target, (done, total) => !runSignal.cancelled && setPhase({ step: 'reading', done, total }), runSignal)
       } catch (e) {
+        if (runSignal.cancelled) return
         if (!(e instanceof AiUnavailable)) console.warn('AI statement reader failed, using the built-in one', e)
         const rows = readLocally(parseCsv(text), categories, locale === 'pt-BR' || !/^en/.test(navigator.language))
         statement = { rows, institution: null, reader: 'local', endingBalance: endingBalance(rows) }
       }
-      if (signal.current.cancelled) return setPhase({ step: 'pick' })
+      if (runSignal.cancelled) return setPhase({ step: 'pick' })
       statement.institution ??= institutionFromName(file.name)
       if (!statement.rows.length) {
         setPhase({ step: 'pick' })
@@ -107,6 +115,7 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
       setBalance(statement.endingBalance === null ? '' : centsToInput(owes(chosen) ? -statement.endingBalance : statement.endingBalance, locale))
       setPhase({ step: 'review', statement, fileName: file.name })
     } catch (e) {
+      if (runSignal.cancelled) return
       setPhase({ step: 'pick' })
       setError(t.msg(e instanceof Error ? e.message : String(e)))
     }
@@ -114,11 +123,14 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
 
   const owes = (accountId: string) => accounts.find((a) => a.id === accountId)?.kind === 'liability'
 
-  const markDuplicates = (list: StatementRow[], accountId: string) =>
-    list.map((r) => {
-      const dup = accountId !== NEW && existing.has(importId(accountId, r))
-      return { ...r, on: !dup, dup }
+  const markDuplicates = (list: StatementRow[], accountId: string) => {
+    const occs = rowOccurrences(list)
+    return list.map((r, i) => {
+      const occ = occs[i]
+      const dup = accountId !== NEW && existing.has(importId(accountId, r, occ))
+      return { ...r, on: !dup, dup, occ }
     })
+  }
 
   useEffect(() => {
     if (initialFile) void read(initialFile)
@@ -144,7 +156,7 @@ function ImportBody({ initialFile, onClose }: { initialFile: File | null; onClos
     try {
       let accountId = account === NEW ? uid('acc-') : account
       const fallback = (income: boolean) => (income ? 'cat-income' : 'cat-other')
-      const incoming = selected.map((r) => toTransaction(r, accountId, fallback))
+      const incoming = selected.map((r) => toTransaction(r, accountId, fallback, r.occ))
       // The balance the bank shows on the last day sets where the account starts
       const typed = balance.trim() ? parseMoney(balance) : null
       const opening = typed === null ? null : openingBalanceFor(accountId, owes(account) ? -typed : typed, statementEnd(rows), snapshot?.transactions ?? [], incoming)

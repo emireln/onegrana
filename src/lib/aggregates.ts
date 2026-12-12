@@ -106,9 +106,9 @@ export function spendByGroup(idx: LedgerIndex, from: string, to: string): GroupS
       totals.set(g.id, (totals.get(g.id) ?? 0) + p.amount)
     }
   }
-  const total = [...totals.values()].reduce((a, b) => a + b, 0) || 1
-  return [...totals.entries()]
-    .filter(([, v]) => v > 0)
+  const positive = [...totals.entries()].filter(([, v]) => v > 0)
+  const total = positive.reduce((a, [, b]) => a + b, 0) || 1
+  return positive
     .map(([id, amount]) => ({ group: idx.categories.get(id)!, amount, share: amount / total }))
     .sort((a, b) => b.amount - a.amount)
 }
@@ -145,10 +145,16 @@ export function netWorth(idx: LedgerIndex, accountIds?: string[]): number {
 /** Daily balance series, walked backwards from today's balances. */
 export function balanceSeries(idx: LedgerIndex, days: number, accountIds?: string[], today = new Date()): Point[] {
   const include = (id: string) => !accountIds || accountIds.includes(id)
+  const todayIso = isoDay(today)
   const deltas = new Map<string, number>()
+  let futureDelta = 0
   for (const t of idx.snap.transactions)
-    for (const p of t.postings) if (p.accountId && include(p.accountId)) deltas.set(t.date, (deltas.get(t.date) ?? 0) + p.amount)
-  let value = netWorth(idx, accountIds)
+    for (const p of t.postings) {
+      if (!p.accountId || !include(p.accountId)) continue
+      if (t.date > todayIso) futureDelta += p.amount
+      else deltas.set(t.date, (deltas.get(t.date) ?? 0) + p.amount)
+    }
+  let value = netWorth(idx, accountIds) - futureDelta
   const out: Point[] = []
   for (let i = 0; i < days; i++) {
     const date = isoDay(addDays(today, -i))
@@ -189,6 +195,7 @@ export function budgetStatus(idx: LedgerIndex, today = new Date()): BudgetView[]
   const spentByGroup = new Map(spendByGroup(idx, from, to).map((g) => [g.group.id, g.amount]))
   const pace = today.getDate() / daysInMonth(today)
   return idx.snap.budgets
+    .filter((b) => b.monthlyLimit > 0 && idx.categories.has(b.categoryId))
     .map((b) => {
       const category = idx.categories.get(b.categoryId)!
       const spent = spentByGroup.get(b.categoryId) ?? 0
@@ -234,13 +241,14 @@ export function detectRecurring(idx: LedgerIndex, today = new Date()): Recurring
     if (months.size < 3 || list.length !== months.size) continue
     const amounts = list.map((v) => -v.amount)
     const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length
-    if (!amounts.every((a) => Math.abs(a - avg) / avg < 0.3)) continue
+    if (avg <= 0 || !amounts.every((a) => a > 0 && Math.abs(a - avg) / avg < 0.3)) continue
     const days = list.map((v) => parseDay(v.t.date).getDate())
     if (Math.max(...days) - Math.min(...days) > 4) continue
     const last = list[0].t.date
     const lastD = parseDay(last)
-    let next = new Date(lastD.getFullYear(), lastD.getMonth() + 1, lastD.getDate())
-    if (next < today) next = new Date(today.getFullYear(), today.getMonth() + 1, lastD.getDate())
+    const clampMonth = (year: number, month: number, day: number) => new Date(year, month, Math.min(day, daysInMonth(new Date(year, month, 1))))
+    let next = clampMonth(lastD.getFullYear(), lastD.getMonth() + 1, lastD.getDate())
+    if (next < today) next = clampMonth(today.getFullYear(), today.getMonth() + 1, lastD.getDate())
     out.push({ payee, amount: Math.round(avg), group: list[0].group, months: months.size, lastDate: last, nextDate: isoDay(next) })
   }
   return out.sort((a, b) => a.nextDate.localeCompare(b.nextDate))

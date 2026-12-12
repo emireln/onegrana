@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
-import { useSettings } from '@/store/settings'
+import { intlLocale } from '@/i18n'
+import { useSettings, type Locale } from '@/store/settings'
 import { currencySymbol } from '@/lib/format'
 import { Field } from './Field'
 
@@ -40,7 +41,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
 })
 
 /** Cents → editable text in the current locale ("1234.5" / "1234,5"). */
-export function centsToInput(cents: number, locale: string): string {
+export function centsToInput(cents: number, locale: Locale): string {
   if (!cents) return ''
-  return (cents / 100).toLocaleString(locale === 'pt-BR' ? 'pt-BR' : 'en-US', { useGrouping: false, maximumFractionDigits: 2 })
+  return (cents / 100).toLocaleString(intlLocale(locale), { useGrouping: false, maximumFractionDigits: 2 })
 }

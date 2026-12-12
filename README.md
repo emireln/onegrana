@@ -1,68 +1,77 @@
-# onegrana
+<p align="center">
+  <img src="docs/banner.png" alt="onegrana" width="100%" />
+</p>
 
-Local-first personal finance for the desktop. A double-entry ledger in SQLite, animated dashboards, and an assistant that runs on **your own AI key**: OpenAI, Claude, Gemini, DeepSeek, OpenRouter, Kimi, Grok, Mistral, Groq, Qwen, Perplexity, or a local Ollama.
+<p align="center">
+  <strong>Local-first personal finance for your desktop.</strong><br />
+  A double-entry SQLite ledger, calm charts, and an assistant that runs on your own AI key — or completely offline.
+</p>
 
-The full roadmap is in [FEATURES.md](FEATURES.md).
+<p align="center">
+  <a href="https://github.com/emireln/onegrana/releases/latest">Download</a> &nbsp;·&nbsp;
+  <a href="#whats-inside">What's inside</a> &nbsp;·&nbsp;
+  <a href="#run-it-yourself">Run it yourself</a> &nbsp;·&nbsp;
+  <a href="FEATURES.md">Roadmap</a>
+</p>
 
-## Stack
+<br />
 
-| Layer | Choice |
-|---|---|
-| Shell | Tauri 2 (Rust) |
-| Storage | SQLite via `rusqlite` with balanced-posting validation |
-| Secrets | OS keychain via `keyring`. The webview can write a key but never read it back. |
-| AI | One streaming client in Rust covering three wire formats: OpenAI-compatible, Anthropic Messages, Gemini |
-| UI | React 19, TypeScript, Vite, Tailwind CSS v4 |
-| Motion & charts | `motion` + d3 (`d3-shape`, `d3-scale`, `d3-sankey`) drawn as hand-built SVG |
-| Icons | A custom faceted icon set (`src/components/icons`), plus the providers' real logos |
+<p align="center">
+  <img src="docs/screenshots/overview.png" alt="onegrana overview dashboard" width="100%" />
+</p>
 
-## Run it
+---
 
-```bash
-npm install
-npm run app        # desktop app (tauri dev)
-npm run dev        # browser preview on :1420 with demo data and an offline assistant
-npm run app:build  # installer for this OS
-```
+Personal finance apps shouldn't need your bank password, a monthly subscription, or a cloud account just to tell you where your money went.
 
-On first launch the ledger is seeded with about seven months of demo activity. Reset it any time from **Settings → Data**.
+**onegrana** lives on your computer. Every profile gets its own SQLite database, every password is hashed locally with Argon2id, and nothing ever leaves your machine unless you decide to ask **Tri** a question through an AI provider you chose yourself.
 
-## Layout
+## A quick look
 
-```
-src/
-  components/
-    charts/      AreaChart · FlowBars · Donut · Heatmap · Sankey · Sparkline · Meter
-    icons/       onegrana icon set (20px grid, square caps, 45° facets)
-    layout/      AppShell · Sidebar rail · CommandPalette (Ctrl K)
-    ui/          Button · Card · Dialog · Field · Segmented · Switch · Tooltip · Popover · rolling numbers
-  features/      chat · settings · transactions
-  lib/           aggregates (read models) · api (IPC bridge + browser fallback) · providers · seed
-  pages/         Overview · Assistant · Transactions · Accounts · Budgets · Reports · Settings
-  store/         zustand stores (ledger, settings, chat, ui)
-src-tauri/src/
-  db.rs          migrations
-  ledger.rs      double-entry storage
-  secrets.rs     keychain
-  ai/            sse parser · wire formats · streaming + cancellation
-  commands.rs    IPC surface
-design-references/  design study screenshots, spec and tokens
-```
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/transactions.png" alt="Transactions ledger with merchant logos" />
+      <p align="center"><sub><strong>Transactions</strong> — searchable double-entry ledger with merchant recognition and CSV statement import.</sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/budgets.png" alt="Budgets and recurring charges" />
+      <p align="center"><sub><strong>Budgets & recurring</strong> — pace-aware monthly limits alongside automatically detected subscriptions.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <img src="docs/screenshots/assistant.png" alt="Tri financial assistant" />
+      <p align="center"><sub><strong>Tri</strong> — ask plain questions about your spending, pace, or budgets using OpenAI, Claude, Gemini, DeepSeek, OpenRouter, Kimi, Grok, Mistral, Groq, Qwen, Perplexity, or a local Ollama model.</sub></p>
+    </td>
+  </tr>
+</table>
+
+## What's inside
+
+- **Real double-entry accounting** — amounts are stored as integer minor units and every transaction's postings balance to zero, so balances never drift.
+- **Drop in any bank CSV** — Tri can parse messy bank or card exports into clean transactions and categories, with a built-in local parser ready when you're offline.
+- **Budgets that track pace** — see how much is safe to spend per day, how each category tracks against the calendar, and which recurring charges are coming up next.
+- **Bring your own AI key** — keys sit in your OS keychain per profile (write-only from the UI, never stored in plain files). Prefer zero cloud calls? Point it at Ollama.
+- **Built for daily use** — offline local profiles with one-time recovery codes, privacy mode to blur figures, dark and light themes, and full **English** and **Português (BR)** support.
 
 ## Keyboard
 
-`Ctrl K` palette · `Alt 1–6` pages · `Alt ,` settings · `N` new transaction · `Enter` send, `Shift Enter` newline in chat.
+`Ctrl K` command palette &nbsp;·&nbsp; `Alt 1–6` switch pages &nbsp;·&nbsp; `Alt ,` settings &nbsp;·&nbsp; `N` new transaction
 
-## Notes
+## Run it yourself
 
-- Money is stored as integer minor units. Every transaction's postings sum to zero.
-- The assistant gets a compact digest of the ledger as its system prompt. Nothing is sent anywhere until you ask a question with a provider you configured.
-- Provider logos come from [`@lobehub/icons-static-svg`](https://github.com/lobehub/lobe-icons) (MIT) and are trademarks of their owners.
+Grab the latest installer from [Releases](https://github.com/emireln/onegrana/releases/latest), or build locally with Node 20+ and Rust 1.80+:
 
-## Profiles (offline)
+```bash
+npm install
+npm run app        # desktop app (Tauri dev)
+npm run dev        # browser preview on localhost:1420
+npm run app:build  # production installer for your OS
+```
 
-onegrana has local profiles instead of online accounts, so signing in works with no connection.
+## Under the hood
 
-- **Desktop:** profiles live in `users.db` in the app data folder, with passwords and recovery codes hashed with Argon2id. Each profile gets its own ledger at `profiles/<id>/ledger.db`. API keys are stored in the OS keychain per profile (`ai:<profile>:<provider>`). "Keep me signed in" remembers the profile id in the keychain.
-- **Browser preview:** profiles live in `localStorage`, hashed with PBKDF2-SHA256 through WebCrypto, with one demo ledger per profile.
-- **Lost password:** there's no server to email a reset link, so a one-time recovery code is shown at sign-up and can reset the password later.
+Tauri 2 & Rust (`rusqlite`, `argon2`, `keyring`, `reqwest`) · React 19, TypeScript, Vite, Tailwind v4 · D3 SVG charts, Motion, and Three.js for Tri.
+
+<sub>Provider logos come from <a href="https://github.com/lobehub/lobe-icons">@lobehub/icons-static-svg</a> (MIT) and remain trademarks of their respective owners.</sub>

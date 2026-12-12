@@ -76,8 +76,8 @@ fn validate(t: &Transaction) -> AppResult<()> {
     if t.postings.len() < 2 {
         return Err(AppError::msg("ledger.err.postings"));
     }
-    let sum: i64 = t.postings.iter().map(|p| p.amount).sum();
-    if sum != 0 {
+    let sum = t.postings.iter().try_fold(0i128, |acc, p| acc.checked_add(i128::from(p.amount)));
+    if sum != Some(0) {
         return Err(AppError::msg("ledger.err.unbalanced"));
     }
     for p in &t.postings {
@@ -179,7 +179,9 @@ pub fn snapshot(conn: &Connection) -> AppResult<Snapshot> {
 fn insert_transaction(tx: &rusqlite::Transaction, t: &Transaction) -> AppResult<()> {
     validate(t)?;
     tx.execute(
-        "INSERT OR REPLACE INTO transactions (id,date,payee,raw_payee,memo,status,tags) VALUES (?1,?2,?3,?4,?5,?6,?7)",
+        "INSERT INTO transactions (id,date,payee,raw_payee,memo,status,tags) VALUES (?1,?2,?3,?4,?5,?6,?7)
+         ON CONFLICT(id) DO UPDATE SET date=excluded.date, payee=excluded.payee, raw_payee=excluded.raw_payee,
+           memo=excluded.memo, status=excluded.status, tags=excluded.tags",
         params![t.id, t.date, t.payee, t.raw_payee, t.memo, t.status, serde_json::to_string(&t.tags)?],
     )?;
     tx.execute("DELETE FROM postings WHERE transaction_id = ?1", params![t.id])?;
@@ -250,6 +252,7 @@ pub fn delete_transaction(conn: &Connection, id: &str) -> AppResult<()> {
 /// Replaces the whole ledger in one atomic write (first-run seed, JSON restore).
 pub fn import(conn: &mut Connection, snap: &Snapshot) -> AppResult<()> {
     let tx = conn.transaction()?;
+    tx.pragma_update(None, "defer_foreign_keys", "ON")?;
     tx.execute_batch("DELETE FROM postings; DELETE FROM transactions; DELETE FROM budgets; DELETE FROM categories; DELETE FROM accounts;")?;
     {
         let mut acc = tx.prepare(
@@ -258,11 +261,8 @@ pub fn import(conn: &mut Connection, snap: &Snapshot) -> AppResult<()> {
         for a in &snap.accounts {
             acc.execute(params![a.id, a.name, a.kind, a.subtype, a.currency, a.institution, a.color, a.opening_balance, a.archived as i64, a.sort])?;
         }
-        // Parents first so the self-reference always resolves.
-        let mut cats: Vec<&Category> = snap.categories.iter().collect();
-        cats.sort_by_key(|c| c.parent_id.is_some());
         let mut cat = tx.prepare("INSERT INTO categories (id,parent_id,name,kind,color,icon,sort) VALUES (?1,?2,?3,?4,?5,?6,?7)")?;
-        for c in cats {
+        for c in &snap.categories {
             cat.execute(params![c.id, c.parent_id, c.name, c.kind, c.color, c.icon, c.sort])?;
         }
         let mut bud = tx.prepare("INSERT INTO budgets (category_id, monthly_limit) VALUES (?1, ?2)")?;
@@ -277,7 +277,79 @@ pub fn import(conn: &mut Connection, snap: &Snapshot) -> AppResult<()> {
     Ok(())
 }
 
-pub fn reset(conn: &Connection) -> AppResult<()> {
-    conn.execute_batch("DELETE FROM postings; DELETE FROM transactions; DELETE FROM budgets; DELETE FROM categories; DELETE FROM accounts;")?;
+pub fn reset(conn: &mut Connection) -> AppResult<()> {
+    let tx = conn.transaction()?;
+    tx.execute_batch("DELETE FROM postings; DELETE FROM transactions; DELETE FROM budgets; DELETE FROM categories; DELETE FROM accounts;")?;
+    tx.commit()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db;
+    use std::path::Path;
+
+    #[test]
+    fn rejects_i64_overflow_as_unbalanced() {
+        let t = Transaction {
+            id: "t1".into(),
+            date: "2026-01-01".into(),
+            payee: "Overflow".into(),
+            raw_payee: None,
+            memo: None,
+            status: "cleared".into(),
+            tags: vec![],
+            postings: vec![
+                Posting { id: "p1".into(), account_id: Some("a1".into()), category_id: None, amount: i64::MIN },
+                Posting { id: "p2".into(), account_id: None, category_id: Some("c1".into()), amount: i64::MIN },
+            ],
+        };
+        assert!(validate(&t).is_err());
+    }
+
+    #[test]
+    fn imports_deep_category_trees_and_preserves_created_at_on_edit() {
+        let mut conn = db::open(Path::new(":memory:")).unwrap();
+        let snap = Snapshot {
+            accounts: vec![Account {
+                id: "a1".into(),
+                name: "Checking".into(),
+                kind: "asset".into(),
+                subtype: "checking".into(),
+                currency: "USD".into(),
+                institution: None,
+                color: None,
+                opening_balance: 0,
+                archived: false,
+                sort: 0,
+            }],
+            categories: vec![
+                Category { id: "c3".into(), parent_id: Some("c2".into()), name: "Leaf".into(), kind: "expense".into(), color: None, icon: None, sort: 2 },
+                Category { id: "c2".into(), parent_id: Some("c1".into()), name: "Mid".into(), kind: "expense".into(), color: None, icon: None, sort: 1 },
+                Category { id: "c1".into(), parent_id: None, name: "Root".into(), kind: "expense".into(), color: None, icon: None, sort: 0 },
+            ],
+            transactions: vec![Transaction {
+                id: "t1".into(),
+                date: "2026-01-01".into(),
+                payee: "Cafe".into(),
+                raw_payee: None,
+                memo: None,
+                status: "cleared".into(),
+                tags: vec![],
+                postings: vec![
+                    Posting { id: "p1".into(), account_id: Some("a1".into()), category_id: None, amount: -500 },
+                    Posting { id: "p2".into(), account_id: None, category_id: Some("c3".into()), amount: 500 },
+                ],
+            }],
+            budgets: vec![],
+        };
+        import(&mut conn, &snap).unwrap();
+        conn.execute("UPDATE transactions SET created_at = '2020-01-01 00:00:00' WHERE id = 't1'", []).unwrap();
+        let mut edited = snap.transactions[0].clone();
+        edited.payee = "Coffee Shop".into();
+        upsert_transaction(&mut conn, &edited).unwrap();
+        let created_at: String = conn.query_row("SELECT created_at FROM transactions WHERE id = 't1'", [], |r| r.get(0)).unwrap();
+        assert_eq!(created_at, "2020-01-01 00:00:00");
+    }
 }

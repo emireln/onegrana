@@ -8,6 +8,7 @@ use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use std::path::Path;
+use std::time::Duration;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,6 +23,7 @@ pub struct User {
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open(path)?;
+    conn.busy_timeout(Duration::from_secs(5))?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.execute_batch(
         r#"
@@ -45,7 +47,9 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
 }
 
 fn hash(secret: &str) -> AppResult<String> {
-    let salt = SaltString::encode_b64(uuid::Uuid::new_v4().as_bytes()).map_err(|e| AppError::msg(e.to_string()))?;
+    let mut raw = [0u8; 16];
+    getrandom::fill(&mut raw).map_err(|e| AppError::msg(e.to_string()))?;
+    let salt = SaltString::encode_b64(&raw).map_err(|e| AppError::msg(e.to_string()))?;
     Argon2::default()
         .hash_password(secret.as_bytes(), &salt)
         .map(|h| h.to_string())
@@ -85,11 +89,23 @@ fn check_password(password: &str) -> AppResult<()> {
 }
 
 /// XXXX-XXXX-XXXX from an unambiguous alphabet (no 0/O, 1/I/L).
-fn recovery_code() -> String {
-    const ALPHABET: &[u8] = b"23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-    let bytes = [uuid::Uuid::new_v4().into_bytes(), uuid::Uuid::new_v4().into_bytes()].concat();
-    let chars: String = bytes.iter().take(12).map(|b| ALPHABET[*b as usize % ALPHABET.len()] as char).collect();
-    format!("{}-{}-{}", &chars[0..4], &chars[4..8], &chars[8..12])
+fn recovery_code() -> AppResult<String> {
+    const ALPHABET: &[u8] = b"23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // 31 symbols
+    const LIMIT: u8 = 248; // 31 * 8 — largest multiple of 31 <= 256 (unbiased rejection sampling)
+    let mut chars = String::with_capacity(12);
+    let mut buf = [0u8; 32];
+    while chars.len() < 12 {
+        getrandom::fill(&mut buf).map_err(|e| AppError::msg(e.to_string()))?;
+        for &b in &buf {
+            if b < LIMIT {
+                chars.push(ALPHABET[(b as usize) % ALPHABET.len()] as char);
+                if chars.len() == 12 {
+                    break;
+                }
+            }
+        }
+    }
+    Ok(format!("{}-{}-{}", &chars[0..4], &chars[4..8], &chars[8..12]))
 }
 
 fn normalize_code(code: &str) -> String {
@@ -117,7 +133,7 @@ pub fn register(conn: &Connection, username: &str, display_name: &str, password:
     if exists(conn, &u)? {
         return Err(AppError::msg("auth.err.taken"));
     }
-    let code = recovery_code();
+    let code = recovery_code()?;
     let id = uuid::Uuid::new_v4().to_string();
     let name = if display_name.trim().is_empty() { u.clone() } else { display_name.trim().to_string() };
     conn.execute(

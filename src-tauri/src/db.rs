@@ -1,5 +1,6 @@
 use rusqlite::Connection;
 use std::path::Path;
+use std::time::Duration;
 
 /// Ordered schema migrations. Append new entries; never edit shipped ones.
 const MIGRATIONS: &[&str] = &[
@@ -65,6 +66,7 @@ const MIGRATIONS: &[&str] = &[
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
     let mut conn = Connection::open(path)?;
+    conn.busy_timeout(Duration::from_secs(5))?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     migrate(&mut conn)?;
@@ -72,7 +74,8 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
 }
 
 fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
-    let current: usize = conn.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? as usize;
+    let raw: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    let current = usize::try_from(raw.max(0)).unwrap_or(0);
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;

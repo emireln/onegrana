@@ -62,7 +62,7 @@ export function parseAmount(text: string): number {
 }
 
 export function capitalize(s: string): string {
-  return s.charAt(0).toLocaleUpperCase() + s.slice(1)
+  return s.charAt(0).toLocaleUpperCase(loc()) + s.slice(1)
 }
 
 // ── Dates (all ledger dates are local calendar days, "YYYY-MM-DD") ─────

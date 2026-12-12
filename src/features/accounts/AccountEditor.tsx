@@ -98,7 +98,7 @@ export function AccountEditor({ account, onDone, onCancel, repeat }: AccountEdit
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('account.institution')} value={institution} onChange={(e) => setInstitution(e.target.value)} />
-        <MoneyInput label={kindOf(subtype) === 'liability' ? t('account.owed') : t('account.balance')} value={balance} onChange={setBalance} onEnter={() => void submit()} />
+        <MoneyInput allowNegative label={kindOf(subtype) === 'liability' ? t('account.owed') : t('account.balance')} value={balance} onChange={setBalance} onEnter={() => void submit()} />
       </div>
       {account && (
         <div className="flex items-center justify-between rounded-input border border-line bg-surface/50 px-3.5 py-3">

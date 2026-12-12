@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::sync::Notify;
 
 pub use wire::Wire;
 
@@ -51,21 +52,49 @@ pub enum StreamEvent {
     Error { message: String },
 }
 
-/// Cancellation flags for in-flight requests, keyed by request id.
+/// Cooperative cancellation token that wakes pending network awaits immediately.
+#[derive(Default)]
+pub struct CancelHandle {
+    flag: AtomicBool,
+    notify: Notify,
+}
+
+impl CancelHandle {
+    pub fn cancel(&self) {
+        self.flag.store(true, Ordering::SeqCst);
+        self.notify.notify_waiters();
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.flag.load(Ordering::SeqCst)
+    }
+    pub async fn cancelled(&self) {
+        if self.is_cancelled() {
+            return;
+        }
+        self.notify.notified().await;
+    }
+}
+
+/// Cancellation handles for in-flight requests, keyed by request id.
 #[derive(Default)]
 pub struct Registry {
-    inflight: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    inflight: Mutex<HashMap<String, Arc<CancelHandle>>>,
 }
 
 impl Registry {
-    pub fn register(&self, id: &str) -> Arc<AtomicBool> {
-        let flag = Arc::new(AtomicBool::new(false));
-        self.inflight.lock().unwrap().insert(id.to_string(), flag.clone());
-        flag
+    pub fn register(&self, id: &str) -> Arc<CancelHandle> {
+        let handle = Arc::new(CancelHandle::default());
+        self.inflight.lock().unwrap().insert(id.to_string(), handle.clone());
+        handle
     }
     pub fn cancel(&self, id: &str) {
-        if let Some(flag) = self.inflight.lock().unwrap().get(id) {
-            flag.store(true, Ordering::SeqCst);
+        if let Some(handle) = self.inflight.lock().unwrap().get(id) {
+            handle.cancel();
+        }
+    }
+    pub fn cancel_all(&self) {
+        for handle in self.inflight.lock().unwrap().values() {
+            handle.cancel();
         }
     }
     pub fn finish(&self, id: &str) {
@@ -73,15 +102,32 @@ impl Registry {
     }
 }
 
-fn client() -> AppResult<reqwest::Client> {
+fn stream_client() -> AppResult<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))
+        .read_timeout(Duration::from_secs(90))
         .user_agent(concat!("onegrana/", env!("CARGO_PKG_VERSION")))
         .build()?)
 }
 
-fn trim_base(url: &str) -> String {
-    url.trim().trim_end_matches('/').to_string()
+fn models_client() -> AppResult<reqwest::Client> {
+    Ok(reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(15))
+        .user_agent(concat!("onegrana/", env!("CARGO_PKG_VERSION")))
+        .build()?)
+}
+
+fn validate_base(url: &str, requires_key: bool) -> AppResult<String> {
+    let trimmed = url.trim().trim_end_matches('/');
+    let parsed = reqwest::Url::parse(trimmed).map_err(|_| AppError::msg("invalid base URL"))?;
+    let host = parsed.host_str().unwrap_or("");
+    let is_loopback = matches!(host, "localhost" | "127.0.0.1" | "::1" | "[::1]");
+    match parsed.scheme() {
+        "https" => Ok(trimmed.to_string()),
+        "http" if !requires_key || is_loopback => Ok(trimmed.to_string()),
+        _ => Err(AppError::msg("HTTPS required for keyed providers")),
+    }
 }
 
 /// Pulls a readable message out of a provider's JSON error body.
@@ -98,16 +144,48 @@ fn error_message(status: reqwest::StatusCode, body: &str) -> String {
     format!("{} — {}", status.as_u16(), detail.trim())
 }
 
-pub async fn stream_chat<F>(req: ChatRequest, key: Option<String>, cancel: Arc<AtomicBool>, emit: F) -> AppResult<()>
+fn dispatch_events<F>(wire: Wire, events: Vec<String>, finish: &mut Option<String>, emit: &F) -> AppResult<()>
+where
+    F: Fn(StreamEvent),
+{
+    for data in events {
+        if data == "[DONE]" {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(&data) else { continue };
+        let parsed = wire::parse_event(wire, &value);
+        if let Some(message) = parsed.error {
+            return Err(AppError::msg(message));
+        }
+        if let Some(text) = parsed.text {
+            if !text.is_empty() {
+                emit(StreamEvent::Delta { text });
+            }
+        }
+        if let Some(reason) = parsed.finish {
+            *finish = Some(reason);
+        }
+    }
+    Ok(())
+}
+
+pub async fn stream_chat<F>(req: ChatRequest, key: Option<String>, cancel: Arc<CancelHandle>, emit: F) -> AppResult<()>
 where
     F: Fn(StreamEvent),
 {
     if req.requires_key && key.is_none() {
         return Err(AppError::msg(format!("ai.err.noKey|{}", req.provider)));
     }
-    let base = trim_base(&req.base_url);
-    let http = wire::chat_request(&client()?, &req, &base, key.as_deref())?;
-    let response = http.send().await?;
+    let base = validate_base(&req.base_url, req.requires_key)?;
+    let http = wire::chat_request(&stream_client()?, &req, &base, key.as_deref())?;
+    let response = tokio::select! {
+        biased;
+        _ = cancel.cancelled() => {
+            emit(StreamEvent::Done { finish_reason: Some("cancelled".into()) });
+            return Ok(());
+        }
+        res = http.send() => res?,
+    };
     if !response.status().is_success() {
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
@@ -118,32 +196,32 @@ where
     let mut parser = sse::Parser::default();
     let mut finish: Option<String> = None;
     let mut stream = response.bytes_stream();
+    let mut was_cancelled = false;
 
-    while let Some(chunk) = stream.next().await {
-        if cancel.load(Ordering::SeqCst) {
-            finish = Some("cancelled".into());
-            break;
-        }
-        for data in parser.feed(&chunk?) {
-            if data == "[DONE]" {
-                continue;
+    loop {
+        let next = tokio::select! {
+            biased;
+            _ = cancel.cancelled() => {
+                finish = Some("cancelled".into());
+                was_cancelled = true;
+                break;
             }
-            let Ok(value) = serde_json::from_str::<serde_json::Value>(&data) else { continue };
-            match wire::parse_event(req.wire, &value) {
-                wire::Parsed::Text(text) if !text.is_empty() => emit(StreamEvent::Delta { text }),
-                wire::Parsed::Finish(reason) => finish = Some(reason),
-                wire::Parsed::Error(message) => return Err(AppError::msg(message)),
-                _ => {}
-            }
-        }
+            item = stream.next() => item,
+        };
+        let Some(chunk) = next else { break };
+        let events = parser.feed(&chunk?);
+        dispatch_events(req.wire, events, &mut finish, &emit)?;
+    }
+    if !was_cancelled {
+        dispatch_events(req.wire, parser.finish(), &mut finish, &emit)?;
     }
     emit(StreamEvent::Done { finish_reason: finish });
     Ok(())
 }
 
-pub async fn list_models(wire: Wire, base_url: &str, key: Option<String>) -> AppResult<Vec<String>> {
-    let base = trim_base(base_url);
-    let response = wire::models_request(&client()?, wire, &base, key.as_deref()).send().await?;
+pub async fn list_models(wire: Wire, base_url: &str, requires_key: bool, key: Option<String>) -> AppResult<Vec<String>> {
+    let base = validate_base(base_url, requires_key)?;
+    let response = wire::models_request(&models_client()?, wire, &base, key.as_deref()).send().await?;
     if !response.status().is_success() {
         let status = response.status();
         let body = response.text().await.unwrap_or_default();

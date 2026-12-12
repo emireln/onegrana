@@ -94,7 +94,7 @@ export function AreaChart({ data, height = 240, color = 'var(--chart-accent)', a
                   animate={{ opacity: 1 }}
                   transition={{ delay: i * 0.05 }}
                 />
-                <text x={width - PAD.right + 14} y={t.y} dy="0.32em" className="fill-fg-muted font-mono text-[10px] tnum">
+                <text x={width - PAD.right + 14} y={t.y} dy="0.32em" className="money fill-fg-muted font-mono text-[10px] tnum">
                   {valueLabel(t.v)}
                 </text>
               </g>

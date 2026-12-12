@@ -4,7 +4,7 @@
  */
 import { budgetStatus, detectRecurring, monthRange, monthlyFlow, paceInsight, spendByGroup, type LedgerIndex } from '../aggregates'
 import { getT } from '@/i18n'
-import { formatDay, formatMoney, formatMonth, formatPercent } from '../format'
+import { daysInMonth, formatDay, formatMoney, formatMonth, formatPercent } from '../format'
 
 const m = (c: number) => formatMoney(c, { decimals: false })
 
@@ -14,20 +14,20 @@ export function demoAnswer(idx: LedgerIndex, question: string, today = new Date(
   if (/subscri|recurr|assinatura|recorrent/.test(q)) {
     const rec = detectRecurring(idx, today)
     const total = rec.reduce((s, r) => s + r.amount, 0)
+    const digital = rec.filter((r) => r.group?.id === 'cat-digital').map((r) => r.payee).join(', ')
     return [
       t('demo.recurring', { count: rec.length, total: m(total) }),
-      '',
-      t('demo.recurringHead'),
-      '|---|---:|---|',
-      ...rec.map((r) => `| ${r.payee} | ${formatMoney(r.amount)} | ${formatDay(r.nextDate)} |`),
-      '',
-      t('demo.recurringNote', { list: rec.filter((r) => r.group?.id === 'cat-digital').map((r) => r.payee).join(', ') }),
+      ...(rec.length
+        ? ['', t('demo.recurringHead'), '|---|---:|---|', ...rec.map((r) => `| ${r.payee} | ${formatMoney(r.amount)} | ${formatDay(r.nextDate)} |`)]
+        : []),
+      ...(digital ? ['', t('demo.recurringNote', { list: digital })] : []),
     ].join('\n')
   }
   if (/budget|orçamento|orcamento|envelope/.test(q)) {
     const b = budgetStatus(idx, today)
+    const pace = b[0]?.pace ?? today.getDate() / daysInMonth(today)
     return [
-      t('demo.budgetsIntro', { pct: formatPercent(b[0]?.pace ?? 0) }),
+      t('demo.budgetsIntro', { pct: formatPercent(pace) }),
       '',
       ...b.map(
         (x) =>

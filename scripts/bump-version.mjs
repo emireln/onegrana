@@ -32,6 +32,6 @@ swap('src-tauri/tauri.conf.json', `"version": "${pkg.version}"`, `"version": "${
 swap('src-tauri/Cargo.toml', `version = "${pkg.version}"`, `version = "${next}"`)
 // Cargo.lock: the entry right after `name = "onegrana"`
 const cargoLock = read('src-tauri/Cargo.lock')
-write('src-tauri/Cargo.lock', cargoLock.replace(/(name = "onegrana"\nversion = ")[^"]+"/, `$1${next}"`))
+write('src-tauri/Cargo.lock', cargoLock.replace(/(name = "onegrana"\r?\nversion = ")[^"]+"/, `$1${next}"`))
 
 console.log(`${pkg.version} → ${next}`)

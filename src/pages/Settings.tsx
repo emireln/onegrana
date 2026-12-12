@@ -19,6 +19,7 @@ import { secretsApi } from '@/lib/api'
 import { useSettings, type Theme } from '@/store/settings'
 import { useLocalModels } from '@/store/localModels'
 import { useLedger } from '@/store/ledger'
+import { isoDay } from '@/lib/format'
 import { cn, SPRING } from '@/lib/cn'
 
 
@@ -37,11 +38,12 @@ export function SettingsPage() {
   const exportJson = () => {
     if (!snapshot) return
     const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `onegrana-${new Date().toISOString().slice(0, 10)}.json`
+    a.href = url
+    a.download = `onegrana-${isoDay(new Date())}.json`
     a.click()
-    URL.revokeObjectURL(a.href)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (

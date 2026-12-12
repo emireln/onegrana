@@ -21,6 +21,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
         const active = o.value === value
         return (
           <button
+            type="button"
             key={o.value}
             role="tab"
             aria-selected={active}

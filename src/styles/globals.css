@@ -408,6 +408,7 @@ select:focus-visible,
 [data-motion="reduced"] .shimmer-text,
 [data-motion="reduced"] .ping,
 [data-motion="reduced"] .orbit::before,
-[data-motion="reduced"] .orbit::after {
+[data-motion="reduced"] .orbit::after,
+[data-motion="reduced"] .orb-sweep {
   animation: none;
 }

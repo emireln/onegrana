@@ -83,10 +83,32 @@ function splitLine(line: string, d: string): string[] {
 
 export function parseCsv(text: string): string[][] {
   const d = detectDelimiter(text)
-  return text
-    .split('\n')
-    .filter((l) => l.trim())
-    .map((l) => splitLine(l, d))
+  const rows: string[][] = []
+  let row: string[] = []
+  let cur = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cur += '"'
+        i++
+      } else if (ch === '"') quoted = false
+      else cur += ch
+    } else if (ch === '"') quoted = true
+    else if (ch === d) {
+      row.push(cur.trim())
+      cur = ''
+    } else if (ch === '\n') {
+      row.push(cur.trim())
+      if (row.some((c) => c !== '')) rows.push(row)
+      row = []
+      cur = ''
+    } else cur += ch
+  }
+  row.push(cur.trim())
+  if (row.some((c) => c !== '')) rows.push(row)
+  return rows
 }
 
 // ── Values ──────────────────────────────────────────────────────────────
@@ -270,7 +292,7 @@ export function readLocally(rows: string[][], categories: Category[], dayFirst: 
     let longest = -1
     let len = 0
     for (let i = 0; i < width; i++) {
-      if (i === dateCol || i === amountCol || i === refCol || i === balanceCol) continue
+      if (i === dateCol || i === amountCol || i === debitCol || i === creditCol || i === refCol || i === balanceCol) continue
       const avg = sample.reduce((s, r) => s + (r[i]?.length ?? 0), 0) / Math.max(1, sample.length)
       if (avg > len) [longest, len] = [i, avg]
     }
@@ -352,12 +374,12 @@ function coerceRow(raw: unknown, categories: Set<string>): StatementRow | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const date = typeof r.date === 'string' ? parseDate(r.date) : null
-  const amount = typeof r.amount === 'number' ? Math.round(r.amount * 100) : typeof r.amount === 'string' ? parseMoney(r.amount) : null
+  const amount = typeof r.amount === 'number' && Number.isFinite(r.amount) ? Math.round(r.amount * 100) : typeof r.amount === 'string' ? parseMoney(r.amount) : null
   if (!date || !amount) return null
   const description = String(r.description ?? '').trim() || String(r.payee ?? '—')
   const payee = String(r.payee ?? '').trim() || cleanPayee(description)
   const categoryId = typeof r.categoryId === 'string' && categories.has(r.categoryId) ? r.categoryId : null
-  const balance = typeof r.balance === 'number' ? Math.round(r.balance * 100) : typeof r.balance === 'string' ? parseMoney(r.balance) : null
+  const balance = typeof r.balance === 'number' && Number.isFinite(r.balance) ? Math.round(r.balance * 100) : typeof r.balance === 'string' ? parseMoney(r.balance) : null
   return { date, amount, description, payee, categoryId, ref: typeof r.ref === 'string' && r.ref ? r.ref : null, balance }
 }
 
@@ -372,6 +394,8 @@ export async function readWithAi(text: string, categories: Category[], account: 
   const known = new Set(categories.map((c) => c.id))
   const system = systemPrompt(categories, account)
   const rows: StatementRow[] = []
+  const seenRefs = new Set<string>()
+  const headerOverlapKeys = new Set<string>()
   let institution: string | null = null
   let stated: number | null = null
   onProgress(0, chunks.length)
@@ -379,24 +403,25 @@ export async function readWithAi(text: string, categories: Category[], account: 
     if (signal.cancelled) break
     const note = i > 0 ? `This is part ${i + 1} of ${chunks.length}; the first lines repeat the file's header, which may also hold rows already sent in part 1 — skip rows that belong to the header block.` : ''
     const reply = await complete(system, `${note}\n\nStatement file:\n\n${chunks[i]}`.trim(), { signal })
+    if (signal.cancelled) break
     const json = extractJson(reply)
     institution ??= typeof json.institution === 'string' && json.institution ? json.institution : null
-    if (typeof json.endingBalance === 'number') stated = Math.round(json.endingBalance * 100)
+    if (stated === null && typeof json.endingBalance === 'number' && Number.isFinite(json.endingBalance)) stated = Math.round(json.endingBalance * 100)
+    let addedInChunk = 0
     for (const raw of json.rows ?? []) {
       const row = coerceRow(raw, known)
-      if (row) rows.push({ ...row, categoryId: row.categoryId ?? guessCategory(row.payee, row.description, row.amount, categories) })
+      if (!row) continue
+      if (row.ref && seenRefs.has(row.ref)) continue
+      const key = `${row.date}|${row.amount}|${normalize(row.description)}`
+      if (i > 0 && addedInChunk < headerLines.length && headerOverlapKeys.has(key)) continue
+      if (row.ref) seenRefs.add(row.ref)
+      if (i === 0 && addedInChunk < headerLines.length) headerOverlapKeys.add(key)
+      rows.push({ ...row, categoryId: row.categoryId ?? guessCategory(row.payee, row.description, row.amount, categories) })
+      addedInChunk++
     }
     onProgress(i + 1, chunks.length)
   }
-  // Header lines repeated in later chunks can come back twice
-  const seen = new Set<string>()
-  const unique = rows.filter((r) => {
-    const key = r.ref ?? `${r.date}|${r.amount}|${r.description}`
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-  return { rows: unique, institution, reader: 'ai', endingBalance: stated ?? endingBalance(unique) }
+  return { rows, institution, reader: 'ai', endingBalance: stated ?? endingBalance(rows) }
 }
 
 /**
@@ -453,13 +478,29 @@ function hash(s: string) {
   return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36)
 }
 
-/** Same line of the same account always gets the same id, so re-importing never duplicates. */
-export function importId(accountId: string, row: StatementRow) {
-  return `txn-imp-${hash(`${accountId}|${row.ref ?? ''}|${row.date}|${row.amount}|${normalize(row.description)}`)}`
+function rowBaseKey(row: StatementRow) {
+  return `${row.ref ?? ''}|${row.date}|${row.amount}|${normalize(row.description)}`
 }
 
-export function toTransaction(row: StatementRow, accountId: string, fallbackCategory: (income: boolean) => string): Transaction {
-  const id = importId(accountId, row)
+/** 0-based occurrence index per identical row so same-day duplicate purchases keep distinct ids. */
+export function rowOccurrences(rows: StatementRow[]): number[] {
+  const counts = new Map<string, number>()
+  return rows.map((row) => {
+    const key = rowBaseKey(row)
+    const n = counts.get(key) ?? 0
+    counts.set(key, n + 1)
+    return n
+  })
+}
+
+/** Same line of the same account always gets the same id, so re-importing never duplicates. */
+export function importId(accountId: string, row: StatementRow, occurrence = 0) {
+  const suffix = occurrence > 0 ? `|#${occurrence}` : ''
+  return `txn-imp-${hash(`${accountId}|${rowBaseKey(row)}${suffix}`)}`
+}
+
+export function toTransaction(row: StatementRow, accountId: string, fallbackCategory: (income: boolean) => string, occurrence = 0): Transaction {
+  const id = importId(accountId, row, occurrence)
   const cents = Math.abs(row.amount)
   const income = row.amount > 0
   const categoryId = row.categoryId ?? fallbackCategory(income)

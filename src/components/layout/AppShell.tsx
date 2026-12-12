@@ -10,6 +10,8 @@ import { useLocation, useNavigate, useOutlet } from 'react-router'
 import { LogoMark, Wordmark } from '@/components/brand/Logo'
 import { NewTransactionDialog } from '@/features/transactions/NewTransactionDialog'
 import { useLedger } from '@/store/ledger'
+import { useAuth } from '@/store/auth'
+import { useOnboarding } from '@/store/onboarding'
 import { useSettings } from '@/store/settings'
 import { useUi } from '@/store/ui'
 import { EASE } from '@/lib/cn'
@@ -48,9 +50,12 @@ export function AppShell() {
           e.preventDefault()
           navigate(item.to)
         }
-      } else if (e.key === 'n' && !typing && !e.ctrlKey && !e.metaKey && !useUi.getState().palette) {
-        e.preventDefault()
-        setNewTxn(true)
+      } else if (e.key === 'n' && !typing && !e.ctrlKey && !e.metaKey) {
+        const ui = useUi.getState()
+        if (!ui.palette && !ui.accountDialog && !ui.budgetDialog && !ui.importDialog && !useAuth.getState().recoveryCode && !useOnboarding.getState().phase) {
+          e.preventDefault()
+          setNewTxn(true)
+        }
       }
     }
     window.addEventListener('keydown', onKey)

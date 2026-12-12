@@ -21,16 +21,21 @@ fn current_user(state: &AppState) -> AppResult<String> {
     state.session.lock().unwrap().as_ref().map(|s| s.user.id.clone()).ok_or_else(|| AppError::msg("auth.err.signInFirst"))
 }
 
-fn start_session(state: &AppState, user: User, remember: bool) -> AppResult<User> {
+fn open_session(state: &AppState, user: User) -> AppResult<User> {
     let dir = state.data_dir.join("profiles").join(&user.id);
     std::fs::create_dir_all(&dir).map_err(|e| AppError::msg(e.to_string()))?;
     let conn = db::open(&dir.join("ledger.db"))?;
+    *state.session.lock().unwrap() = Some(Session { user: user.clone(), db: conn });
+    Ok(user)
+}
+
+fn start_session(state: &AppState, user: User, remember: bool) -> AppResult<User> {
+    let user = open_session(state, user)?;
     if remember {
-        secrets::remember_session(&user.id)?;
+        let _ = secrets::remember_session(&user.id);
     } else {
         let _ = secrets::forget_session();
     }
-    *state.session.lock().unwrap() = Some(Session { user: user.clone(), db: conn });
     Ok(user)
 }
 
@@ -44,8 +49,11 @@ pub fn auth_restore(state: State<'_, AppState>) -> AppResult<Option<User>> {
     let Some(id) = secrets::remembered_session() else { return Ok(None) };
     let user = auth::by_id(&state.users.lock().unwrap(), &id)?;
     match user {
-        Some(user) => Ok(Some(start_session(&state, user, true)?)),
-        None => Ok(None),
+        Some(user) => Ok(Some(open_session(&state, user)?)),
+        None => {
+            let _ = secrets::forget_session();
+            Ok(None)
+        }
     }
 }
 
@@ -82,15 +90,19 @@ pub fn auth_reset(state: State<'_, AppState>, username: String, recovery_code: S
 
 #[tauri::command]
 pub fn auth_set_locale(state: State<'_, AppState>, locale: String) -> AppResult<User> {
-    let mut guard = state.session.lock().unwrap();
-    let session = guard.as_mut().ok_or_else(|| AppError::msg("auth.err.signInFirst"))?;
-    let user = auth::set_locale(&state.users.lock().unwrap(), &session.user.id, &locale)?;
-    session.user = user.clone();
+    let user_id = current_user(&state)?;
+    let user = auth::set_locale(&state.users.lock().unwrap(), &user_id, &locale)?;
+    if let Some(session) = state.session.lock().unwrap().as_mut() {
+        if session.user.id == user.id {
+            session.user = user.clone();
+        }
+    }
     Ok(user)
 }
 
 #[tauri::command]
 pub fn auth_logout(state: State<'_, AppState>) -> AppResult<()> {
+    state.ai.cancel_all();
     *state.session.lock().unwrap() = None;
     secrets::forget_session()
 }
@@ -147,7 +159,7 @@ pub fn ledger_set_budget(state: State<'_, AppState>, category_id: String, monthl
 
 #[tauri::command]
 pub fn ledger_reset(state: State<'_, AppState>) -> AppResult<()> {
-    with_ledger(&state, |c| ledger::reset(c))
+    with_ledger(&state, ledger::reset)
 }
 
 // ── API keys (write-only from the webview, per profile) ─────────────────
@@ -181,17 +193,19 @@ pub fn secret_status(state: State<'_, AppState>, providers: Vec<String>) -> AppR
 
 #[tauri::command]
 pub async fn ai_list_models(state: State<'_, AppState>, provider: String, wire: Wire, base_url: String, requires_key: bool) -> AppResult<Vec<String>> {
-    let key = secrets::get(&current_user(&state)?, &provider)?;
+    let user = current_user(&state)?;
+    let key = if requires_key { secrets::get(&user, &provider)? } else { None };
     if requires_key && key.is_none() {
         return Err(AppError::msg("ai.err.saveKeyFirst"));
     }
-    ai::list_models(wire, &base_url, key).await
+    ai::list_models(wire, &base_url, requires_key, key).await
 }
 
 #[tauri::command]
 pub async fn ai_chat(state: State<'_, AppState>, request: ChatRequest, on_event: Channel<StreamEvent>) -> AppResult<()> {
     let id = request.request_id.clone();
-    let key = secrets::get(&current_user(&state)?, &request.provider)?;
+    let user = current_user(&state)?;
+    let key = if request.requires_key { secrets::get(&user, &request.provider)? } else { None };
     let cancel = state.ai.register(&id);
     let result = ai::stream_chat(request, key, cancel, |event| {
         let _ = on_event.send(event);

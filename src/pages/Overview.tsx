@@ -21,7 +21,7 @@ import { useAuth } from '@/store/auth'
 import { useChat } from '@/store/chat'
 import { useUi } from '@/store/ui'
 import { balanceSeries, budgetStatus, catColor, dailySpend, monthlyFlow, monthRange, paceInsight, safeToSpend, spendByGroup, viewTxn } from '@/lib/aggregates'
-import { addDays, formatMoney, formatPercent, greeting, isoDay, formatDate, capitalize } from '@/lib/format'
+import { addDays, daysInMonth, formatMoney, formatPercent, greeting, isoDay, formatDate, capitalize } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
 type Range = '30' | '90' | '180'
@@ -216,7 +216,7 @@ export function OverviewPage() {
 
         {/* Budgets */}
         <Card index={4} className="col-span-12 md:col-span-6 xl:col-span-4">
-          <CardHeader label={t('nav.budgets')} title={t('overview.monthGone', { pct: formatPercent(data.budgets[0]?.pace ?? 0) })} action={<Link to="/budgets" className="text-xs text-fg-muted hover:text-fg">{t('common.allArrow')}</Link>} />
+          <CardHeader label={t('nav.budgets')} title={t('overview.monthGone', { pct: formatPercent(data.budgets[0]?.pace ?? today.getDate() / daysInMonth(today)) })} action={<Link to="/budgets" className="text-xs text-fg-muted hover:text-fg">{t('common.allArrow')}</Link>} />
           <div className="space-y-4">
             {!data.budgets.length && (
               <div className="flex justify-center py-8">

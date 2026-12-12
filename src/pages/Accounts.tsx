@@ -28,7 +28,8 @@ export function AccountsPage() {
 
   const accounts = idx.snap.accounts.filter((a) => !a.archived)
   const archived = idx.snap.accounts.filter((a) => a.archived)
-  const ids = scope === 'all' ? undefined : accounts.filter((a) => a.kind === scope).map((a) => a.id)
+  const activeIds = accounts.map((a) => a.id)
+  const ids = scope === 'all' ? activeIds : accounts.filter((a) => a.kind === scope).map((a) => a.id)
   const series = useMemo(() => balanceSeries(idx, 180, ids).map((p) => (scope === 'liability' ? { ...p, value: -p.value } : p)), [idx, scope, ids?.join()])
   const assets = accounts.filter((a) => a.kind === 'asset')
   const liabilities = accounts.filter((a) => a.kind === 'liability')
@@ -58,7 +59,7 @@ export function AccountsPage() {
       <Card className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="flex gap-10">
-            <Figure label={t('common.netWorth')} cents={netWorth(idx)} big />
+            <Figure label={t('common.netWorth')} cents={netWorth(idx, activeIds)} big />
             <Figure label={t('common.assets')} cents={sum(assets)} />
             <Figure label={t('common.debts')} cents={-sum(liabilities)} />
           </div>
