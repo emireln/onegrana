@@ -1,6 +1,6 @@
 [package]
 name = "onegrana"
-version = "0.7.2"
+version = "0.8.0"
 description = "onegrana — local-first personal finance with bring-your-own-key AI"
 authors = ["onegrana"]
 edition = "2021"

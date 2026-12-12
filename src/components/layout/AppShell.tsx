@@ -14,7 +14,8 @@ import { useAuth } from '@/store/auth'
 import { useOnboarding } from '@/store/onboarding'
 import { useSettings } from '@/store/settings'
 import { useUi } from '@/store/ui'
-import { EASE } from '@/lib/cn'
+import { isTauri } from '@/lib/api'
+import { cn, EASE } from '@/lib/cn'
 import { CommandPalette } from './CommandPalette'
 import { NAV, SETTINGS_NAV } from './nav'
 import { Sidebar } from './Sidebar'
@@ -65,7 +66,7 @@ export function AppShell() {
   return (
     <div className="flex h-full bg-root" data-privacy={privacy ? 'on' : 'off'}>
       <Sidebar onSearch={() => setPalette(true)} />
-      <main className="relative my-2 mr-2 min-w-0 flex-1 overflow-hidden rounded-[20px] border border-line-muted bg-canvas">
+      <main className={cn('relative mr-2 mb-2 min-w-0 flex-1 overflow-hidden rounded-[20px] border border-line-muted bg-canvas', !isTauri && 'mt-2')}>
         {status === 'ready' ? (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

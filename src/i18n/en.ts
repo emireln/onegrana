@@ -438,4 +438,8 @@ export const en = {
   'provider.localBrowse': "Browse models",
   'composer.noLocalModels': "No {name} models found. Settings →",
   'ai.err.noLocalModel': "No Ollama model found. Open Ollama, install a model and try again.",
+  'window.minimize': 'Minimize',
+  'window.maximize': 'Maximize',
+  'window.restore': 'Restore',
+  'window.close': 'Close',
 } as const

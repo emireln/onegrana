@@ -5,7 +5,7 @@ import { IconCheck, IconClose, IconEye, IconEyeOff } from '@/components/icons'
 import { RibbonGlow } from '@/components/brand/RibbonGlow'
 import { Field } from '@/components/ui/Field'
 import { Switch } from '@/components/ui/Controls'
-import { authApi, normalizeUsername, usernameProblem } from '@/lib/api'
+import { authApi, isTauri, normalizeUsername, usernameProblem } from '@/lib/api'
 import { cn, EASE } from '@/lib/cn'
 import { useAuth } from '@/store/auth'
 import { useSettings } from '@/store/settings'
@@ -30,7 +30,7 @@ export function AuthPage() {
 
   return (
     <div className="flex h-full bg-root text-fg">
-      <section className="relative flex min-w-0 flex-1 flex-col items-center justify-center overflow-y-auto px-8 py-10">
+      <section className="relative flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-8 py-10">
         <AnimatePresence>
           {step !== 'signup' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute top-6 right-6">
@@ -38,7 +38,7 @@ export function AuthPage() {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="w-full max-w-[400px]">
+        <div className="my-auto w-full max-w-[400px]">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={step}
@@ -414,7 +414,7 @@ function messageOf(err: unknown) {
 
 function Showcase() {
   return (
-    <aside className="relative hidden flex-1 p-2 lg:block">
+    <aside className={cn('relative hidden flex-1 p-2 lg:block', isTauri && 'pt-0')}>
       <div className="relative h-full overflow-hidden rounded-[28px]">
         <RibbonGlow className="absolute inset-0" background="#050505" color1="#f4f4f4" color2="#5a5a5a" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 bg-gradient-to-t from-black/50 to-transparent p-10 pt-20">

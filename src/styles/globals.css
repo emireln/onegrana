@@ -189,6 +189,12 @@ select:focus-visible,
   outline: none;
 }
 
+/* Hide Edge/WebView2 built-in password reveal & clear controls (we render our own) */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
 @utility tnum {
   font-variant-numeric: tabular-nums;
 }

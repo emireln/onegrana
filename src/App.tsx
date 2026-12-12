@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
+import { TitleBar } from '@/components/layout/TitleBar'
 import { useSettings } from '@/store/settings'
 import { OverviewPage } from '@/pages/Overview'
 import { AssistantPage } from '@/pages/Assistant'
@@ -48,28 +49,33 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion={reduced ? 'always' : 'user'}>
-      {status === 'checking' ? (
-        <div className="grid h-full place-items-center bg-root">
-          <LogoMark size={56} animate />
+      <div className="flex h-full flex-col bg-root">
+        <TitleBar />
+        <div className="min-h-0 flex-1 overflow-hidden">
+          {status === 'checking' ? (
+            <div className="grid h-full place-items-center bg-root">
+              <LogoMark size={56} animate />
+            </div>
+          ) : status === 'signedOut' ? (
+            <AuthPage />
+          ) : (
+            <HashRouter>
+              <Routes>
+                <Route element={<AppShell />}>
+                  <Route index element={<OverviewPage />} />
+                  <Route path="assistant" element={<AssistantPage />} />
+                  <Route path="transactions" element={<TransactionsPage />} />
+                  <Route path="accounts" element={<AccountsPage />} />
+                  <Route path="budgets" element={<BudgetsPage />} />
+                  <Route path="reports" element={<ReportsPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
+              </Routes>
+            </HashRouter>
+          )}
         </div>
-      ) : status === 'signedOut' ? (
-        <AuthPage />
-      ) : (
-      <HashRouter>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="assistant" element={<AssistantPage />} />
-            <Route path="transactions" element={<TransactionsPage />} />
-            <Route path="accounts" element={<AccountsPage />} />
-            <Route path="budgets" element={<BudgetsPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </HashRouter>
-      )}
+      </div>
     </MotionConfig>
   )
 }

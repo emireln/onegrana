@@ -416,4 +416,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   'provider.localBrowse': "Ver modelos",
   'composer.noLocalModels': "Nenhum modelo do {name} encontrado. Configurações →",
   'ai.err.noLocalModel': "Nenhum modelo do Ollama encontrado. Abra o Ollama, instale um modelo e tente de novo.",
+  'window.minimize': 'Minimizar',
+  'window.maximize': 'Maximizar',
+  'window.restore': 'Restaurar',
+  'window.close': 'Fechar',
 }

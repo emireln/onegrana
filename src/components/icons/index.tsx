@@ -215,3 +215,12 @@ export const IconUser = make('User', (
     <path d="M3.5 17 6 12.5h8l2.5 4.5" />
   </>
 ))
+
+export const IconWindowMinimize = make('WindowMinimize', <path d="M4.5 10.5h11" />)
+export const IconWindowMaximize = make('WindowMaximize', <path d="M4.5 4.5h11v11h-11z" />)
+export const IconWindowRestore = make('WindowRestore', (
+  <>
+    <path d="M7.5 4.5h8v8" />
+    <path d="M4.5 7.5h8v8h-8z" />
+  </>
+))
